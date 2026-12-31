@@ -1,0 +1,17 @@
+# Other people's work and private files never go into this project
+Tables/
+Scripts/
+Scripts.zip
+saves/
+*.vpx
+*.vpt
+*.directb2s
+*.zip
+*.pac
+*.pal
+*.diff
+*.csv
+links.txt
+core-test.html
+dev/
+node_modules/
