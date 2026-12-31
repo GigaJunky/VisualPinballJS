@@ -20,11 +20,11 @@ No Visual Pinball tables or ROMs are included. Tables are their authors' work an
 The small server lets your phone, headset and other computers use one Tables folder, and keeps your scores together. It needs only [Node.js](https://nodejs.org).
 
 1. Put `VisualPinballJS.html`, `pinball-server.js` and `start-server.bat` in one folder.
-2. Make a `Tables` folder there and put your tables in it. ROM zips go in `Tables/roms`.
+2. Make a `Tables` folder there and put your tables in it. ROM zips go in `Tables/roms`. If your tables are somewhere else, start the server once and put their path in the `folders.txt` it makes (for example `Tables = D:\Pinball\Tables`), then start it again.
 3. On Windows, double-click `start-server.bat`. On Linux or a Mac, run `node pinball-server.js`.
 4. Open the address it shows on each device. For AR and VR, a headset's browser needs a secure page: use the web address above, or turn on "insecure origins treated as secure" for your server's address in the browser's flags.
 
-The server is for your home network. It turns away visitors from outside, but it hands out everything in its folder to the devices at home, so keep only pinball files there and don't open its port on your router. If you reach it by a name of your own, start it with `PINBALL_HOST=that.name`.
+The server is for your home network. It turns away visitors from outside, but it hands out everything in its folder, and in the folders named in `folders.txt`, to the devices at home, so keep only pinball files there and don't open its port on your router. If you reach it by a name of your own, start it with `PINBALL_HOST=that.name`.
 
 ## Report a problem
 

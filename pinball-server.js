@@ -3,7 +3,31 @@
 // It needs only Node, nothing to install. For your own network at home: don't open it to the internet.
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
-const ROOT = __dirname, SAVES = path.join(ROOT, 'saves'), PORT = +process.argv[2] || 8080, GAME = path.join(ROOT, 'VisualPinballJS.html');
+const ROOT = __dirname;
+// ---------------------------------------------------------------- folders.txt: the Tables, Scripts and saves folders may lie somewhere else, on another drive for example
+const FOLDERS = path.join(ROOT, 'folders.txt'), DIRS = { Tables: '', Scripts: '', saves: '' }, NOTE = [];
+const FTEXT = `# Where the pinball server finds your folders. Without a line here it uses the folder beside the game.
+# To use another folder, take away the # in front of its line and change the path. Then start the server again.
+# A name may have several lines, for more than one computer: the first folder that exists is used.
+
+# Tables = D:\\Pinball\\Tables
+# Scripts = C:\\Visual Pinball\\Scripts
+# saves = D:\\Pinball\\saves
+`;
+function readFolders() {
+  let t; try { t = fs.readFileSync(FOLDERS, 'utf8') } catch (e) { if (e.code === 'ENOENT') try { fs.writeFileSync(FOLDERS, FTEXT.replace(/\n/g, os.EOL), { flag: 'wx' }) } catch (_) { } else NOTE.push('could not read folders.txt: ' + e.message); return }
+  const bad = {}; for (const line of t.replace(/^\ufeff/, '').split(/\r?\n/)) {
+    if (!line.trim() || /^\s*#/.test(line)) continue; const m = /^\s*(\w+)\s*=\s*(.*?)\s*$/.exec(line), k = m && Object.keys(DIRS).find(n => n.toLowerCase() === m[1].toLowerCase());
+    if (!k) { NOTE.push('folders.txt: this line is not understood: ' + line.trim()); continue } const d = m[2].replace(/^(["'])(.*)\1$/, '$2'); if (!d || DIRS[k]) continue;
+    const f = path.resolve(ROOT, d); let ok = false; try { ok = fs.statSync(f).isDirectory() } catch (_) { } if (ok) DIRS[k] = f; else (bad[k] = bad[k] || []).push(d)
+  }
+  for (const k in bad) if (!DIRS[k]) NOTE.push('folders.txt: the ' + k + ' folder was not found: ' + bad[k].join(', ') + '\n     Using the one beside the game instead.')
+}
+readFolders();
+// where an address like /Tables/roms/x.zip lies on the disk; null when it would leave its folder
+const inside = (dir, rest) => { const f = path.join(dir, rest), d = dir.endsWith(path.sep) ? dir : dir + path.sep; return f === dir || f === d || f.startsWith(d) ? f : null };
+function whereIs(p) { const m = /^\/+([^\/\\]+)(.*)$/s.exec(p), k = m && Object.keys(DIRS).find(n => DIRS[n] && (n === m[1] || process.platform === 'win32' && n.toLowerCase() === m[1].toLowerCase())); return k ? inside(DIRS[k], m[2]) : inside(ROOT, p) }
+const SAVES = DIRS.saves || path.join(ROOT, 'saves'), PORT = +process.argv[2] || 8080, GAME = path.join(ROOT, 'VisualPinballJS.html');
 const MIME = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json; charset=utf-8', txt: 'text/plain; charset=utf-8', md: 'text/plain; charset=utf-8', csv: 'text/csv; charset=utf-8', vbs: 'text/plain', xml: 'text/xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', ico: 'image/x-icon', pdf: 'application/pdf', mp3: 'audio/mpeg', ogg: 'audio/ogg', wav: 'audio/wav', mp4: 'video/mp4', webm: 'video/webm', mkv: 'video/x-matroska', zip: 'application/zip' };
 const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const mtime = f => { try { return Math.round(fs.statSync(f).mtimeMs) } catch (_) { return 0 } };
@@ -111,7 +135,8 @@ function post(req, res, take) {
   req.on('end', () => { if (over) return; let e; const out = {}; try { const b = JSON.parse(Buffer.concat(P).toString('utf8')); e = b && typeof b === 'object' ? take(b, out) : 'bad data' } catch (x) { e = x.message; console.log('could not save: ' + e) } json(res, e ? { error: e } : { ok: true, game: mtime(GAME), ...out }, e ? 400 : 200) })
 }
 function folder(res, dir, url) {
-  const L = fs.readdirSync(dir).filter(n => !n.startsWith('.')).map(n => { try { return { n, s: fs.statSync(path.join(dir, n)) } } catch (_) { return null } }).filter(Boolean).sort((a, b) => b.s.isDirectory() - a.s.isDirectory() || a.n.localeCompare(b.n, undefined, { numeric: true }));
+  const own = url === '/' ? Object.keys(DIRS).filter(k => DIRS[k]) : [];  /* the folders from folders.txt show up here too */
+  const L = [...new Set([...fs.readdirSync(dir).filter(n => !n.startsWith('.') && !own.some(k => k.toLowerCase() === n.toLowerCase())), ...own])].map(n => { try { return { n, s: fs.statSync(own.includes(n) ? DIRS[n] : path.join(dir, n)) } } catch (_) { return null } }).filter(Boolean).sort((a, b) => b.s.isDirectory() - a.s.isDirectory() || a.n.localeCompare(b.n, undefined, { numeric: true }));
   send(res, 200, MIME.html, '<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>' + esc(url) + '</title><style>body{font:17px/1.7 system-ui;margin:20px;background:#14101f;color:#eee8ff}a{color:#ffc56b}li{list-style:none}ul{padding:0}span+span{margin-left:14px;color:#b9aedb}</style><h1>' + esc(url) + '</h1><p><a href="/VisualPinballJS.html">Play pinball</a> <a href="/status" style="margin-left:20px">Table status on all devices</a></p><ul id="files">' + (url === '/' ? '' : '<li><a href="..">..</a></li>') + L.map(({ n, s }) => '<li><a href="' + esc(url + encodeURIComponent(n) + (s.isDirectory() ? '/' : '')) + '" title="' + esc(n) + '"><span class="name">' + esc(n) + '</span><span class="size">' + (s.isDirectory() ? '' : s.size) + '</span><span class="date">' + esc(s.mtime.toLocaleString('en-US')) + '</span></a></li>').join('\n') + '</ul>')
 }
 function file(req, res, f, s) {
@@ -134,7 +159,7 @@ const server = http.createServer((req, res) => {
     if (p === '/receive') return send(res, 200, MIME.html, RECEIVE);
     if (p === '/status') return send(res, 200, MIME.html, PAGE);
     if (p.includes('\0') || p.split(/[\\/]/).some(x => x.startsWith('.') || /[:~]\d*$|:/.test(x) && process.platform === 'win32')) return send(res, 404, MIME.txt, 'not found');
-    const f = path.join(ROOT, p); if (f !== ROOT && f !== ROOT + path.sep && !f.startsWith(ROOT.endsWith(path.sep) ? ROOT : ROOT + path.sep)) return send(res, 404, MIME.txt, 'not found');
+    const f = whereIs(p); if (!f) return send(res, 404, MIME.txt, 'not found');
     let s; try { s = fs.statSync(f) } catch (_) { return send(res, 404, MIME.txt, 'not found') }
     if (s.isDirectory()) { const u = req.url.split('?')[0]; if (!u.endsWith('/')) { res.writeHead(302, { Location: '/' + p.split('/').filter(Boolean).map(encodeURIComponent).join('/') + '/' }); return res.end() } return folder(res, f, '/' + p.split('/').filter(Boolean).map(encodeURIComponent).join('/') + (p === '/' ? '' : '/')) }
     if (!s.isFile()) return send(res, 404, MIME.txt, 'not found'); file(req, res, f, s)
@@ -145,5 +170,5 @@ load(); loadScores(); for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.o
 server.listen(PORT, () => {
   console.log('\nPinball server is running. Leave this window open; Ctrl+C stops it.\n\n  This computer:  http://127.0.0.1:' + PORT + '/VisualPinballJS.html');
   for (const L of Object.values(os.networkInterfaces())) for (const a of L) if ((a.family === 'IPv4' || a.family === 4) && !a.internal && !a.address.startsWith('169.254.')) console.log('  Phone, others:  http://' + a.address + ':' + PORT + '/VisualPinballJS.html');
-  console.log('  All devices:    http://127.0.0.1:' + PORT + '/status\n\n  Saved in: ' + SAVES + '\n')
+  console.log('  All devices:    http://127.0.0.1:' + PORT + '/status\n\n  Tables: ' + (DIRS.Tables || path.join(ROOT, 'Tables')) + (DIRS.Scripts ? '\n  Scripts: ' + DIRS.Scripts : '') + '\n  Saved in: ' + SAVES + '\n  (other folders: change folders.txt)\n' + NOTE.map(n => '\n  !! ' + n + '\n').join(''))
 });
