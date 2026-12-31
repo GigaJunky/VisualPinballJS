@@ -1,0 +1,50 @@
+{
+ "style": [
+  "style.css"
+ ],
+ "main": [
+  "core.js",
+  "physics.js",
+  "comet.js",
+  "webgl.js",
+  "art.js",
+  "meshes.js",
+  "view.js",
+  "holiday.js",
+  "sound.js",
+  "ac3.js",
+  "movies.js",
+  "b2s.js",
+  "input.js",
+  "padmenu.js",
+  "keys.js",
+  "screen2.js",
+  "deck.js",
+  "myfiles.js",
+  "testmode.js",
+  "stuck.js",
+  "vr.js",
+  "packs.js",
+  "vbscript.js",
+  "scripting.js",
+  "flexdmd.js",
+  "romemu.js",
+  "altcolor.js",
+  "machine.js",
+  "machine-core.js",
+  "lights.js",
+  "open-table.js",
+  "versions.js",
+  "central.js",
+  "report.js",
+  "main.js"
+ ],
+ "converter": [
+  "vpx-reader.js",
+  "vbscript.js",
+  "vpx-geometry.js",
+  "vpx-convert.js",
+  "table-maker.js",
+  "converter-main.js"
+ ]
+}
