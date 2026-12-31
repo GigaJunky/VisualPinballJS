@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------- "Report a problem": what went wrong in the player's words, together with the debug info, to copy, to share (phones) or to post on GitHub
 // Nothing is sent by itself. The whole text is shown first, and the player chooses where it goes.
 const REP={
-  issues:'',  /* the project's page for new issues, such as https://github.com/<owner>/<project>/issues/new. While it is empty there is no GitHub button */
+  issues:'https://github.com/GigaJunky/VisualPinballJS/issues/new',  /* the project's page for new issues. While it is empty there is no GitHub button */
   info:'',
   full(){const t=$('rpT').value.trim();return (t?'What went wrong: '+t+'\n\n':'')+REP.info},
   // GitHub takes the text in the address, which may hold about 8000 characters: the facts, the errors and the newest log lines go in, and the whole report is on the clipboard

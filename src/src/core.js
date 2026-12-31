@@ -1,6 +1,6 @@
 'use strict';
 const SITE='https://gigajunky.github.io/ai';  /* the page where the latest version is posted; the help shows it when it is filled in */
-const VERSION='1.0.0';
+const VERSION='1.0.1';
 // may a Tables folder, a Scripts folder or a Scripts.zip lie beside the game? Not when it is opened as a file, nor on its own web site
 const BESIDE=location.protocol!=='file:'&&!/\.github\.io$/i.test(location.hostname);
 const $=id=>document.getElementById(id);

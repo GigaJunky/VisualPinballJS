@@ -28,7 +28,7 @@ The server is for your home network. It turns away visitors from outside, but it
 
 ## Report a problem
 
-In the game: Options → **Report a problem**. Say what went wrong, look over the report, and press Copy. Then open a new issue here and paste it. The report holds the game's version, your browser and graphics chip, the table's name and the last log lines.
+In the game: Options → **Report a problem**. Say what went wrong, look over the report, and press **Post on GitHub** (needs a free account). Without an account, press Copy and paste the report into your message. The report holds the game's version, your browser and graphics chip, the table's name and the last log lines.
 
 ## Change the game
 

@@ -178,7 +178,7 @@ body.bytouch #bar:not(.closed) #menuVer{grid-column:1/-1;order:3;justify-self:ce
  <b>Storage</b> shows what the game keeps in this browser (converted tables, the last table, scripts, scores) and lets you delete it. Your own files are never touched.<br>
  Tables are their authors' work: keep them for yourself, don't upload or share them.</div>
  <h3>Credits</h3>
- <div>VisualPinballJS and JS Comet were made by <b>GigaJunky</b> and <b>Claude</b> (Anthropic). Visual Pinball and its tables belong to their own authors; this is a separate project, not made by the Visual Pinball team. What we know about running real machines' ROMs was learned from <b>PinMAME</b> (the PinMAME team), <b>WPC-Emu</b> (neophob) and <b>FreeWPC</b>: thank you. The game is free software under the <b>AGPL-3.0</b> license: use it, change it and share it, and share your changes the same way. It comes without any warranty.<span id="hSite" hidden><br><b>Latest version:</b> <a target="_blank" rel="noopener"></a></span></div>
+ <div>VisualPinballJS and JS Comet were made by <b>GigaJunky</b> and <b>Claude</b> (Anthropic). Visual Pinball and its tables belong to their own authors; this is a separate project, not made by the Visual Pinball team. What we know about running real machines' ROMs was learned from <b>PinMAME</b> (the PinMAME team), <b>WPC-Emu</b> (neophob) and <b>FreeWPC</b>: thank you. The game is free software under the <b>AGPL-3.0</b> license (<a href="https://github.com/GigaJunky/VisualPinballJS" target="_blank" rel="noopener">its code is on GitHub</a>): use it, change it and share it, and share your changes the same way. It comes without any warranty.<span id="hSite" hidden><br><b>Latest version:</b> <a target="_blank" rel="noopener"></a></span></div>
  <h3>Steam Deck</h3>
  <div>Start the game from Gaming Mode, in Chrome added to Steam as a non-Steam game. Options → <b>Steam Deck…</b> shows the steps, whether the game sees the controls, and what every button does.</div>
  <h3>Second screen</h3>
@@ -207,7 +207,7 @@ body.bytouch #bar:not(.closed) #menuVer{grid-column:1/-1;order:3;justify-self:ce
 <script>
 /*@@begin:main*//*@@file:core.js*/'use strict';
 const SITE='https://gigajunky.github.io/ai';  /* the page where the latest version is posted; the help shows it when it is filled in */
-const VERSION='1.0.0';
+const VERSION='1.0.1';
 // may a Tables folder, a Scripts folder or a Scripts.zip lie beside the game? Not when it is opened as a file, nor on its own web site
 const BESIDE=location.protocol!=='file:'&&!/\.github\.io$/i.test(location.hostname);
 const $=id=>document.getElementById(id);
@@ -6581,7 +6581,7 @@ if(!BESIDE&&cenHome()){$('bCen').textContent='Send status to my PC';$('bCen').ti
 /*@@file:report.js*/// ---------------------------------------------------------------- "Report a problem": what went wrong in the player's words, together with the debug info, to copy, to share (phones) or to post on GitHub
 // Nothing is sent by itself. The whole text is shown first, and the player chooses where it goes.
 const REP={
-  issues:'',  /* the project's page for new issues, such as https://github.com/<owner>/<project>/issues/new. While it is empty there is no GitHub button */
+  issues:'https://github.com/GigaJunky/VisualPinballJS/issues/new',  /* the project's page for new issues. While it is empty there is no GitHub button */
   info:'',
   full(){const t=$('rpT').value.trim();return (t?'What went wrong: '+t+'\n\n':'')+REP.info},
   // GitHub takes the text in the address, which may hold about 8000 characters: the facts, the errors and the newest log lines go in, and the whole report is on the clipboard
