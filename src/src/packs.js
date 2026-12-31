@@ -346,16 +346,18 @@ async function loadPack(blob,label){
   TX.pf=(await getTex(J.playfield))||TX.pfPlain||(TX.pfPlain=(()=>{const [c,gg]=mk(64,128);gg.fillStyle='#9a7b52';gg.fillRect(0,0,64,128);return tex(c)})());
   gl.bindFramebuffer(gl.FRAMEBUFFER,lampFB);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   await pupLoad(J);b2sReset();J.$b2t=null;let prev=null,side=false;TABLE.bgA=PUP.on?16/9:1.25;{const b=await sideBackglass(J);if(b)try{prev=await createImageBitmap(b);side=true}catch(e){console.log('backglass next to the table: '+e.message)}}
-  if(!prev&&J.preview)try{prev=await createImageBitmap(await z.blobOf(J.preview))}catch(_){}
+  const rl=side||z.has('backglass.xml')||PUP.on?null:await reelsLoad(J,z).catch(e=>{console.log('score wheels: '+e.message);return null});TABLE.reels=!!rl&&!rl.row;
+  if(rl&&!rl.row){TABLE.bgA=clamp(rl.ar,1,1.8);const cw=1400,ch=Math.round(cw/TABLE.bgA),[c,gg]=mk(cw,ch);gg.fillStyle='#05040c';gg.fillRect(0,0,cw,ch);const sc=Math.min((cw-24)/rl.ar,ch-24),h=sc,w=sc*rl.ar,x=cw/2-w/2,y=ch/2-h/2,[a,b,c2,d]=rl.B;gg.imageSmoothingQuality='high';if(rl.bd)gg.drawImage(rl.bd,a/1000*rl.bd.width,b/750*rl.bd.height,(c2-a)/1000*rl.bd.width,(d-b)/750*rl.bd.height,x,y,w,h);TX.bg=tex(c);reelsOn(rl,c,x,y,w,h)}
+  else{if(!prev&&J.preview)try{prev=await createImageBitmap(await z.blobOf(J.preview))}catch(_){}
   if(prev){if(!PUP.on)TABLE.bgA=clamp(prev.width/prev.height,1.25,1.8);const cw=1400,ch=Math.round(cw/TABLE.bgA),[c,gg]=mk(cw,ch);gg.fillStyle='#05040c';gg.fillRect(0,0,cw,ch);
     const iw=cw-24,ih=ch-24,sc=Math[(side?J.$b2t:z.has('backglass.xml'))||prev.width/prev.height>1.8?'min':'max'](iw/prev.width,ih/prev.height)/* a live one is shown whole, and a very wide one (Hockey) */,w=prev.width*sc,h=prev.height*sc;gg.save();gg.beginPath();gg.rect(12,12,iw,ih);gg.clip();gg.imageSmoothingQuality='high';gg.drawImage(prev,cw/2-w/2,ch/2-h/2,w,h);gg.restore();
-    gg.strokeStyle='#ffb347';gg.lineWidth=8;gg.strokeRect(14,14,cw-28,ch-28);TX.bg=tex(c);
+    gg.strokeStyle='#ffb347';gg.lineWidth=8;gg.strokeRect(14,14,cw-28,ch-28);TX.bg=tex(c);if(rl)reelsOn(rl,c);
     try{const tx=side?J.$b2t:z.has('backglass.xml')?new TextDecoder().decode(await z.bytes('backglass.xml')):null;if(tx)await b2sLoad(tx,c,{x:cw/2-w/2,y:ch/2-h/2,s:side?sc:w/(+(/<!--width (\d+)-->$/.exec(tx)||[0,prev.width])[1])})}catch(e){console.log('live backglass: '+e.message)}J.$b2t=null}
   else{const [c,gg]=mk(1024,820);const gr=gg.createLinearGradient(0,0,0,820);gr.addColorStop(0,'#141026');gr.addColorStop(1,'#05040c');gg.fillStyle=gr;gg.fillRect(0,0,1024,820);
    gg.textAlign='center';gg.fillStyle='#ffcf8a';gg.font='900 92px Arial,sans-serif';const words=TABLE.name.split(/\s+/);let line='';const lines=[];
    for(const w of words){if(gg.measureText(line+' '+w).width>900&&line){lines.push(line);line=w}else line=(line?line+' ':'')+w}lines.push(line);
    lines.slice(0,4).forEach((l,i)=>gg.fillText(l,512,330+i*104-(lines.length-1)*52));gg.font='600 34px Arial,sans-serif';gg.fillStyle='#9fb6ff';gg.fillText('Visual Pinball table · played in VisualPinballJS',512,740);
-   gg.strokeStyle='#ffb347';gg.lineWidth=8;gg.strokeRect(14,14,996,792);TX.bg=tex(c)}
+   gg.strokeStyle='#ffb347';gg.lineWidth=8;gg.strokeRect(14,14,996,792);TX.bg=tex(c);if(rl)reelsOn(rl,c)}}
   if(wasPf!==TX.pf&&wasGpu.includes(wasPf))gpuFree(wasPf);if(wasBg&&wasBg!==TX.bg)gpuFree(wasBg);
   /* the cabinet's sides: the author's own art if the table has it, else its backglass picture, dimmed, with its name */
   TABLE.skin=null;TABLE.sideTex=null;if(J.cab){const t={};for(const k in J.cab)t[J.cab[k].img]=await getTex(J.cab[k].img);if((J.cab.l&&t[J.cab.l.img])||(J.cab.r&&t[J.cab.r.img]))TABLE.skin={...J.cab,tex:t}}

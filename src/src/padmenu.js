@@ -5,7 +5,7 @@ const PN={on:false,was:false,rel:false,el:null,key:'',box:null,root:null,dir:'',
 function stepView(d){const n=VLIST.length;PREF.view=VLIST[(Math.max(0,VLIST.indexOf(PREF.view))+d+n)%n];savePref();toast(VIEWS[PREF.view]+' view')}
 const pnShown=e=>{if(!e||e.hidden)return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0};
 // the window on top, or null when none is open
-function pnRoot(){for(const id of ['xrmsg','verp','need','ask','err','ngame','keys','deck','rep','how','store','help','tinfo'])if(pnShown($(id)))return $(id);if(PCHK.el)return PCHK.el;for(const id of ['tlist','opts','tpanel'])if(pnShown($(id)))return $(id);return null}
+function pnRoot(){for(const id of ['gfx','xrmsg','verp','need','ask','err','ngame','keys','deck','rep','how','store','help','tinfo'])if(pnShown($(id)))return $(id);if(PCHK.el)return PCHK.el;for(const id of ['tlist','opts','tpanel'])if(pnShown($(id)))return $(id);return null}
 function pnItems(root){const L=[],add=(R,not)=>{for(const e of R.querySelectorAll('button,select,input[type=range],input[type=checkbox]'))if(!e.disabled&&!(not&&not.includes(e.id))&&pnShown(e)&&!L.includes(e))L.push(e)};add(root);if(root.id==='opts')add($('bar'),['bMenu','bOpts']);return L}
 const pnKey=e=>e?e.id||e.textContent.trim().slice(0,60):'';
 function pnMark(e){if(PN.el&&PN.el!==e)PN.el.classList.remove('pfoc');PN.el=e;PN.key=pnKey(e);if(!e)return;if(PN.root)PN.last[PN.root.id]=PN.key;e.classList.add('pfoc');e.scrollIntoView({block:'nearest',inline:'nearest'});if(e.onfocus)e.onfocus();PN.box=e.getBoundingClientRect()}
@@ -31,7 +31,7 @@ function pnPress(){const e=PN.el;if(!e||!e.isConnected)return;
   if(e.type!=='range')e.click();
   if(/^(ngStart|ngReset|bBall|asStay|ndLook)$/.test(e.id))pnEnd(true)}  /* back to the game at once */
 function pnBack(root,all){pnShut(root);if(!all&&PN.on&&PN.opts&&root.id!=='opts'){const r=pnRoot();if(!r||r.id==='tpanel'&&root.id!=='tpanel'){$('bar').classList.add('peek');optsShow(true)}}}  /* a window that came from the options goes back to them */
-function pnShut(root){if(root.id==='how'&&pnShown($('hwBack'))){$('hwBack').click();return}if(root===PCHK.el){padCheck();return}if(root.id==='xrmsg'){root.remove();return}if(root.id==='verp'){if(VER.done)VER.done(null);return}if(root.id==='ask'){askStay();return}if(root.id==='need'){needHide();return}
+function pnShut(root){if(root.id==='how'&&pnShown($('hwBack'))){$('hwBack').click();return}if(root===PCHK.el){padCheck();return}if(root.id==='xrmsg'||root.id==='gfx'){root.remove();return}if(root.id==='verp'){if(VER.done)VER.done(null);return}if(root.id==='ask'){askStay();return}if(root.id==='need'){needHide();return}
   const b=[...root.querySelectorAll('button')].find(e=>/^(close|cancel)$/i.test(e.textContent.trim()));if(b)b.click();else root.hidden=true}
 function pnStart(){if(LOAD.on||XR.session)return;const r=pnRoot();if(!r||r.id==='tpanel'){$('bar').classList.add('peek');optsShow(true);PN.opts=true}else PN.opts=r.id==='opts';PN.on=true;PN.was=!!G.paused;PN.root=null;PN.dir='';$('padHint').hidden=false;document.body.classList.add('padnav')}
 function pnEnd(all){if(!PN.on)return;PN.on=false;PN.rel=true;if(all)for(let i=0;i<6;i++){const r=pnRoot();if(!r||r.id==='tpanel')break;pnBack(r,true)}if(PN.el)PN.el.classList.remove('pfoc');PN.el=PN.root=null;G.paused=PN.was;$('padHint').hidden=true;document.body.classList.remove('padnav');$('bar').classList.remove('peek')}

@@ -126,7 +126,7 @@ function numOnly(){if(!/^\s*[\d,.]+\s*$/.test(SCR.dmd))return false;if(scriptSco
 function scrDisplay(){const S=SCR,now=performance.now();if(S.vpm)return {a:dmdName(),b:''};
   const h=dqHead();if(h&&(h.a.trim()||h.b.trim()))return {a:h.a.trim(),b:h.b.trim()};
   if(S.dmd&&S.dmd.trim()&&S.dmdT&&now-S.dmdT<2500&&!numOnly()){const l=S.dmd.split(/\r?\n/);return {a:l[0],b:l[1]||''}}
-  const bt=b2sText();if(bt){if(OVER.on&&PT%7<2.6)return {a:SCR.started&&OVER.was?'GAME OVER':dmdName(),b:document.body.classList.contains('touch')?'PRESS LAUNCH':wantsCoin()===false?'PRESS 1 TO START':'PRESS 5, THEN 1'};return bt}
+  const bt=b2sText()||reelsText();if(bt){if(OVER.on&&!bt.now&&PT%7<2.6)return {a:SCR.started&&OVER.was?'GAME OVER':dmdName(),b:document.body.classList.contains('touch')?'PRESS LAUNCH':wantsCoin()===false?'PRESS 1 TO START':'PRESS 5, THEN 1'};return bt}
   if(S.board){const B=S.board,i=Math.max(1,Math.min(4,B.hi))-1;return {a:fmt(B.s[i]||0),b:[B.n>1?'PLAYER '+(i+1):'',B.ll,B.lr].filter(Boolean).join('   '),big:true}}
   const sc=scriptScore();if(sc)return {a:fmt(sc.score),b:sc.label,big:true};
   if(S.dmd&&S.dmd.trim()){const l=S.dmd.split(/\r?\n/);return {a:l[0],b:l[1]||''}}
@@ -207,8 +207,8 @@ function ghost(name){const gh=new Proxy(function(){},{get:(t,k)=>k==='$api'?fals
       case 'Wall':o=new Obj(m);defProps(o,{disabled:false,slingshotstrength:4,slingshotthreshold:2});break;
       case 'Flasher':{const fl=(TABLE.flashers||[]).find(q=>q.key===key);o=new Obj(m);const c0=fl?Math.round(fl.col[0]*255)+Math.round(fl.col[1]*255)*256+Math.round(fl.col[2]*255)*65536:16777215;if(fl)fl.$c0=c0;
         defProps(o,{intensityscale:1,opacity:m.op===undefined?100:m.op,amount:100,color:c0,filter:'Overlay',modulatevsadd:1,displaytexture:false,get isvisible(){return !!this.visible},set isvisible(v){this.visible=$t(v)},get alpha(){return this.opacity*2.55},set alpha(v){this.opacity=vbNum(v)/2.55}/* the names Visual Pinball 9 had */,get addblend(){return fl?fl.add:false},set addblend(v){if(fl)fl.add=$t(v)},depthbias:0,height:m.fh===undefined?50:m.fh,imagea:m.img||'',imageb:m.imgb||''});break}  // gates swing in the physics; scripts that read the angle get 0
-      case 'DispReel':o=new Obj(m);{let val=0;defProps(o,{  // score reels: keep the number (not drawn yet)
-        setvalue(v){val=vbNum(v)},addvalue(v){val+=vbNum(v)},resettozero(){val=0},spinreel(){},get value(){return val},set value(v){val=vbNum(v)}})}break;
+      case 'DispReel':o=new Obj(m);{let val=0;const q=m.reel||{rng:9,vis:true,n:5,w:30,h:40,sp:4,ut:50,st:2},c=a=>((a||[0,0,0])[0])|((a||[0,0,0])[1])<<8|((a||[0,0,0])[2])<<16;if(q.vis===false)o.visible=false;defProps(o,{  // score wheels: b2s.js draws them on the backglass
+        setvalue(v){val=vbNum(v)},addvalue(v){val+=vbNum(v)},resettozero(){val=0},spinreel(){},updateinterval:q.ut,range:q.rng,steps:q.st,reels:q.n,digits:q.n,width:q.w,height:q.h,spacing:q.sp,backcolor:c(q.bc),istransparent:!!q.tr,isbackglass:true,sound:'',get value(){return val},set value(v){val=vbNum(v)}})}break;
       case 'LightSeq':o=new Obj(m);o.$name=m.name;LSEQ.push(o);defProps(o,{
         // Visual Pinball's light sequencer: animates the lights of a collection (attract modes, flashes), then hands them back
         play(seq,tail,rep,pause){const q=this.$q||(this.$q=[]);q.push({seq:vbNum(seq),tail:Math.max(0,vbNum(tail)||0),rep:Math.max(1,vbNum(rep)||1),pause:vbNum(pause)||0});if(!this.$run)lsNext(this)},
@@ -219,7 +219,7 @@ function ghost(name){const gh=new Proxy(function(){},{get:(t,k)=>k==='$api'?fals
     objs.set(key,o)}
   // the table itself
   const tname=(J.tableName||'Table1').toLowerCase(),tobj=new Obj({name:J.tableName||'Table1',type:'Table'});
-  Object.assign(tobj,{width:J.W/K,height:J.L/K,nudge(a,f){$b.nudge(a,f)},nudgegetcalibration(){},nudgesetcalibration(){},showdt:false,showfss:false,filename:TABLE.name,version:10800,gi:true,playfieldreflectionstrength:0.2,
+  Object.assign(tobj,{width:J.W/K,height:J.L/K,nudge(a,f){$b.nudge(a,f)},nudgegetcalibration(){},nudgesetcalibration(){},showdt:!!TABLE.reels/* its score wheels are on the picture a desktop shows */,showfss:false,filename:TABLE.name,version:10800,gi:true,playfieldreflectionstrength:0.2,
     nightday:50,ballfrontdecal:'',ballimage:'',defaultbulbintensityscale:1,tableheight:0,yieldtime:0,maxseparation:0,zpd:0,option(n,lo,hi,step,def){return def===undefined?vbNum(lo)||0:def},get options(){return 0}});
   objs.set(tname,tobj);
   // VBScript's Debug object (Visual Pinball's script debugger): Debug.Print goes to the log
@@ -327,7 +327,7 @@ function scriptFire(objName,ev,args,b){if((ev==='hit'||ev==='unhit')&&SCR.objs){
 }
 function scriptTick(dt){
   if(!SCR.on)return;SCR.frame=(SCR.frame||0)+1;
-  for(const o of SCR.timerTick){if(!o._te)continue;const iv=Math.max(1,o._ti);o.$acc+=dt*1000;if(o._ti<=0){o.$acc=0;scriptFire(o.name,'timer');continue}if(o.$acc<iv)continue;
+  for(const o of SCR.timerTick){if(!o._te)continue;const iv=o.$opm||(o.$opm=/^operator_?menu_?timer$/i.test(o.name)?-1:0)?Math.max(6000,o._ti):Math.max(1,o._ti);o.$acc+=dt*1000;if(o._ti<=0){o.$acc=0;scriptFire(o.name,'timer');continue}if(o.$acc<iv)continue;if(o.$opm){o.$acc=0;scriptFire(o.name,'timer');toast('The table\'s own settings: left flipper is next, right flipper chooses. Press Start to close it',9000);continue}
     /* Visual Pinball looks at its timers every millisecond, so one of 2 ms runs several times a picture (Indiana Jones 2008 raises the Ark that way). A costly one runs once */
     const n=Math.floor(o.$acc/iv);if(n<2){o.$acc-=iv;scriptFire(o.name,'timer');continue}
     const t0=performance.now(),N=o.$ms===undefined?1:Math.min(n,20,1+Math.floor(0.5/Math.max(o.$ms,0.004)));let k=0;for(;k<N&&o._te&&Math.max(1,o._ti)===iv;k++)scriptFire(o.name,'timer');const ms=(performance.now()-t0)/Math.max(1,k);o.$ms=o.$ms===undefined?ms:o.$ms*0.95+ms*0.05;o.$acc=o._te?Math.min(o.$acc-iv*n,iv):0}
@@ -337,7 +337,12 @@ function scriptTick(dt){
 function animTick(){if(SCR.anP!==SCR.P){SCR.anP=SCR.P;SCR.an=[];for(const n in SCR.P)if(n.endsWith('_animate')){const o=SCR.objs.get(n.slice(0,-8));if(o)SCR.an.push({n,o,v:undefined})}}
   for(const a of SCR.an){const o=a.o;let v=0;if(o.$type==='Light')v=Math.round(Number(o.getinplayintensity())*100);else if(o.$type==='Flipper'||o.$type==='Spinner'||o.$type==='Gate')v=Math.round(Number(o.currentangle)*100);else v=o.isdropped?1:0;
     if(v!==a.v){a.v=v;scriptCall(a.n,[],o)}}}
-function scriptKey(down,code){if(!SCR.on)return false;if(!SCR.P[SCR.tname+(down?'_keydown':'_keyup')])return false;scriptFire(SCR.tname,down?'keydown':'keyup',[code]);return true}
+// The table's own settings card (Bowie, Baseball: "Operator's Menu") lies over the flippers. It opens when the left flipper is held while no game is on, after 1.5 seconds: too easy to do by accident, so here it takes six (scriptTick).
+// Start or a coin closes it without saving: the arrow goes on to its red cross, and that is chosen
+function menuCard(){const o=SCR.objs&&SCR.objs.get('operatormenubackdrop');return !!o&&/^operator_?menu/i.test(String(o.image||''))}
+function menuShut(){const kd=SCR.tname+'_keydown',ku=SCR.tname+'_keyup',tap=c=>{scriptCall(kd,[c]);if(SCR.P[ku])scriptCall(ku,[c])},red=()=>[...SCR.objs.values()].some(o=>/^operatoroption\d+$/i.test(o.name||'')&&/^redx$/i.test(String(o.image||'')));
+  for(let i=0;i<16&&menuCard();i++)if(red()){tap(54);break}else tap(42)}
+function scriptKey(down,code){if(!SCR.on)return false;if(down&&(code===2||code===6)&&menuCard())menuShut();if(!SCR.P[SCR.tname+(down?'_keydown':'_keyup')])return false;scriptFire(SCR.tname,down?'keydown':'keyup',[code]);return true}
 async function startScript(z,J){
   tableSoundsStop();if(SND.ac)tsndPreload();
   for(const c of COL)c.api=null;

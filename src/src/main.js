@@ -23,10 +23,12 @@ function fpsTick(gap,rate){fpsStat(gap);if(!OPT.fps||gap>1500){FPS.n=FPS.t=FPS.w
 function fpsSign(){if(!OPT.fps||!XR.session||!FPS.tex||!MESH.bb)return;const {yb,zf}=MESH.bb;if(FPS.bb!==MESH.bb){FPS.bb=MESH.bb;const g=new Geo(),z=zf+0.006,y0=yb+0.015,y1=yb+0.06;g.quad([-0.124,y0,z],[0.124,y0,z],[0.124,y1,z],[-0.124,y1,z],[1,1,1],MAT.plastic,[[0,0],[1,0],[1,1],[0,1]]);gpuFree(FPS.mesh);FPS.mesh=g.upload()}
   gl.uniform1f(U.uAlpha,1);draw(FPS.mesh,8,TLi,{tex:FPS.tex,tint:[1,1,1]});gl.uniform3f(U.uTint,1,1,1);gl.uniform1f(U.uAlpha,0.85)}
 // on a phone or tablet that can't keep up, the picture quality goes down a step by itself (until the player picks one)
-const AQ={t:0,n:0,rest:0};
-function autoQuality(gap){if(!isTouch||PREF.qSet||document.hidden||!TABLE.ready&&TABLE.vpx||gap>400){AQ.t=AQ.n=0;return}if(AQ.rest>0){AQ.rest-=gap;return}
-  AQ.t+=gap;AQ.n++;if(AQ.t<5000)return;const ms=AQ.t/AQ.n;AQ.t=AQ.n=0;const to=PREF.quality==='high'&&ms>25?'medium':PREF.quality==='medium'&&ms>38?'low':'';if(!to)return;
-  PREF.quality=to;savePref();qualLabel();resize();AQ.rest=3000;console.log('quality '+to+': '+Math.round(1000/ms)+' pictures a second');toast('Picture quality set to '+to+' so the game runs smoothly (Options, Quality changes it)',5000)}
+const AQ={t:0,n:0,rest:0,mob:isTouch&&(/Android|iPhone|iPad|Quest|Mobile/i.test(navigator.userAgent)||/Mac/.test(navigator.platform||''))};  /* many PCs have a touch screen too */
+// on a computer the same happens only when it is really slow (under 26 pictures a second), and the player is told why
+function autoQuality(gap){if(!AQ.mob&&!document.hasFocus()||PREF.qSet&&(AQ.mob||PREF.quality!=='low')||document.hidden||!TABLE.ready&&TABLE.vpx||gap>400){AQ.t=AQ.n=0;return}if(AQ.rest>0){AQ.rest-=gap;return}
+  AQ.t+=gap;AQ.n++;if(AQ.t<5000)return;const ms=AQ.t/AQ.n;AQ.t=AQ.n=0;const L1=AQ.mob?25:38,L2=AQ.mob?38:45,to=PREF.quality==='high'&&ms>L1?'medium':PREF.quality==='medium'&&ms>L2?'low':'',why=PERF.work>ms*0.6?'This computer':'Your graphics card';
+  if(!to){if(!AQ.mob&&PREF.quality==='low'&&ms>45&&!AQ.told){AQ.told=true;console.log('slow on low: '+Math.round(1000/ms)+' pictures a second');toast(why+' is too slow for this table ('+Math.round(1000/ms)+' pictures a second). Try a smaller table, close other programs, or make the window smaller',9000)}return}
+  PREF.quality=to;savePref();qualLabel();resize();AQ.rest=3000;console.log('quality '+to+': '+Math.round(1000/ms)+' pictures a second');toast(AQ.mob?'Picture quality set to '+to+' so the game runs smoothly (Options, Quality changes it)':why+' is slow with this table, so the picture quality is '+to+' now (Options, Quality changes it)',AQ.mob?5000:8000)}
 function frame(now){
   if(XR.session)return;
   requestAnimationFrame(frame);

@@ -1,7 +1,9 @@
 // ---------------------------------------------------------------- WebGL setup
 const cv=$('gl');
 const gl=cv.getContext('webgl2',{antialias:true,alpha:true,xrCompatible:true,powerPreference:'high-performance'});
-if(!gl){showErr('This browser does not support WebGL 2, which the 3D pinball needs.');throw new Error('no webgl2')}
+if(!gl){gfxNote('none');throw new Error('no webgl2')}
+/* a browser can also draw with the processor alone, many times slower */
+try{const x=gl.getExtension('WEBGL_debug_renderer_info'),r=String(x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER));if(/swiftshader|llvmpipe|softpipe|software|basic render/i.test(r)){GFX.soft=true;console.log('drawing without a graphics card: '+r);if(!localStorage.getItem('vpjs-softok'))gfxNote('soft')}}catch(_){}
 const anisoExt=gl.getExtension('EXT_texture_filter_anisotropic');
 const VS=`#version 300 es
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec3 aC;layout(location=3) in vec2 aUV;layout(location=4) in vec3 aM;

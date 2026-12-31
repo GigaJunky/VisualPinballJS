@@ -1,6 +1,6 @@
 'use strict';
 const SITE='https://gigajunky.github.io/ai';  /* the page where the latest version is posted; the help shows it when it is filled in */
-const VERSION='1.0.1';
+const VERSION='1.1.2';
 // may a Tables folder, a Scripts folder or a Scripts.zip lie beside the game? Not when it is opened as a file, nor on its own web site
 const BESIDE=location.protocol!=='file:'&&!/\.github\.io$/i.test(location.hostname);
 const $=id=>document.getElementById(id);
@@ -154,7 +154,14 @@ function debugInfo(){const L2=[];const f=v=>typeof v==='number'?+v.toFixed(3):v;
     if(lastErr)L2.push('Last error: '+lastErr);
     L2.push(...BOX.lines());L2.push('Log (last lines):\n  '+LOGR.slice(-40).join('\n  '))}catch(e){L2.push('(debug info stopped: '+e.message+')')}
   return L2.join('\n')}
-window.addEventListener('error',e=>showErr((e.message||e)+' @ line '+(e.lineno||'?')));
+// what to do when the 3D picture can't be drawn at all ('none'), or is drawn without the graphics card ('soft'): in plain words, not as an error
+const GFX={none:false,soft:false};
+function gfxNote(kind){if(kind==='none'){GFX.none=true;for(const i of ['bar','tip','hud'])$(i).style.display='none'}let e=$('gfx');if(e)e.remove();e=document.createElement('div');e.id='gfx';e.setAttribute('role','alertdialog');e.setAttribute('aria-label','3D graphics');
+  const none=kind==='none',mob=/Android|iPhone|iPad|Quest|Mobile/i.test(navigator.userAgent);
+  e.innerHTML='<b>'+(none?"This browser can't draw the 3D picture":'The game will be slow like this')+'</b><p>'+(none?'The game needs WebGL 2, and this browser has it switched off or doesn\'t have it.':'Your browser is drawing without the graphics card.')+' You can try:</p><ul>'+(mob?'<li>Update the browser, or try Chrome or Firefox.</li><li>Close other tabs and apps, then open this page again.</li>':
+    '<li><b>Turn on graphics acceleration.</b> In Chrome or Edge: Settings, System, "Use graphics acceleration when available". In Firefox: Settings, General, Performance. Then close the browser and open it again.</li><li>Update the browser, or try another one (Chrome, Edge or Firefox).</li><li>Update the graphics card\'s driver.</li><li>A remote desktop or a virtual machine often has no 3D. Use the computer itself.</li>')+'</ul><div class="bt"><button id="gfA">'+(none?'Try again':'Play anyway')+'</button><button id="gfC">Copy details</button></div>';
+  document.body.appendChild(e);$('gfA').onclick=()=>{if(none)location.reload();else{try{localStorage.setItem('vpjs-softok','1')}catch(_){}e.remove()}};$('gfC').onclick=()=>copyText(none?'VisualPinballJS '+VERSION+' · '+new Date().toISOString()+'\nBrowser: '+navigator.userAgent+'\nScreen: '+innerWidth+'x'+innerHeight+' @'+devicePixelRatio+'\nNo WebGL 2: the 3D picture could not start':debugInfo());for(const k of ['keydown','keyup'])e.addEventListener(k,ev=>{ev.stopPropagation();if(k==='keydown'&&ev.key==='Escape'&&!none)e.remove()});$('gfA').focus()}
+window.addEventListener('error',e=>GFX.none||showErr((e.message||e)+' @ line '+(e.lineno||'?')));
 window.addEventListener('unhandledrejection',e=>showErr(String(e.reason&&e.reason.message||e.reason)));
 
 // ---------------------------------------------------------------- table constants (metres)
