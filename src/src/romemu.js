@@ -277,7 +277,7 @@ const ROMEMU_SRC=()=>{
         case 0x3b:setCC(pul());B=pul();A=pul();X=pul()<<8;X|=pul();PC=pul()<<8;PC|=pul();break;case 0x3e:all();wai=1;break;case 0x3f:all();cI=1;PC=r16(0xfffa);break}
       return cy};return c}
   // ---- 6821 PIA. h: {ra,rb: what the pins read, oa,ob: a port was written, ca2,cb2: a control pin changed}
-  function pia6821(h){let oa=0,da=0,ca=0,ob=0,db=0,cb=0,a1=0,a2=0,b1=0,b2=0,ca1=1,cb1=1,ca2=1,cb2=1;const p={irq:0},upd=()=>{p.irq=(a1&&ca&1)||(a2&&(ca&0x28)===8)||(b1&&cb&1)||(b2&&(cb&0x28)===8)?1:0};
+  function pia6821(h){let oa=0,da=0,ca=0,ob=0,db=0,cb=0,a1=0,a2=0,b1=0,b2=0,ca1=1,cb1=1,ca2=1,cb2=1;const p={irq:0,why:0},upd=()=>{const a=(a1&&ca&1)||(a2&&(ca&0x28)===8),b=(b1&&cb&1)||(b2&&(cb&0x28)===8);p.why=(a?1:0)|(b?2:0);p.irq=p.why?1:0};
     const A2=v=>{ca2=v;if(h.ca2)h.ca2(v)},B2=v=>{cb2=v;if(h.cb2)h.cb2(v)};
     p.reset=()=>{oa=da=ca=ob=db=cb=a1=a2=b1=b2=0;ca2=cb2=1;p.irq=0};
     p.read=r=>{if(r===0){if(!(ca&4))return da;a1=a2=0;upd();if((ca&0x38)===0x20)A2(0);else if((ca&0x38)===0x28){A2(0);A2(1)}return ((h.ra?h.ra():255)&~da|oa&da)&255}if(r===1)return ca&63|a1<<7|a2<<6;if(r===2){if(!(cb&4))return db;b1=b2=0;upd();return ((h.rb?h.rb():255)&~db|ob&db)&255}return cb&63|b1<<7|b2<<6};
@@ -365,6 +365,86 @@ const ROMEMU_SRC=()=>{
     m.getSw=n=>n===-7?!!(sw[8]&1):n===-6?!!(sw[8]&2):n>=81&&n<=88?!!(btn&({82:1,84:2,86:4,88:8}[n]||0)):n>0&&n<65?!!(sw[n-1>>3]>>(n-1&7)&1):false;
     m.pixels=out=>{out.fill(0);if(dmd)out.set(dmd.pic,tall?0:1024);return out};
     m.setSound=s=>{snd=s;m.snd=s};return m}
+  // ==== Williams and Bally, 1986-1990 ("System 11"): the board that Data East's was modeled on, so its parts are the same with other wiring. Learned from PinMAME (s11.c, wmssnd.c, BSD-3-Clause); our own code.
+  // rom: 64 KB, the program at 4000-FFFF. o.mux: the coil whose relay turns coils 1-8 into the flashers 25-32; o.rk: Road Kings' own set of those; o.ss: the switches that fire the special coils 17-22 by themselves;
+  // o.low: the lower display row has 16 segments too, o.inv: its lines are inverted; o.lay: where the digits stand (LAY11); o.sw2: switch 2 tells the relay's place; o.fans: coils on the sound lines (Whirlwind); o.dly: sound commands dropped at the start
+  const RG=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i),LAY11={7:[...RG(1,7),...RG(9,15),...RG(17,23),...RG(25,31),0,8,16,24],taxi:[...RG(0,31),...RG(81,87)],polic:[...RG(80,87),...RG(0,31)],rvrbt:[...RG(81,87),...RG(92,95),...RG(0,15)]};  // the order the display's characters are counted in; 64 and up: the upper half of a character's 16 lines
+  function sys11(rom,o){const ram=new Uint8Array(0x2000),sw=new Uint8Array(9),io=new Uint8Array(256),m={ram,io,lamps:new Uint8Array(8),gi:[0,0,0,0,0],sol:0,sol2:0,ext:0,frameNo:0,de:true,s11:true,lay:o.lay,seg:new Uint16Array((LAY11[o.lay]||{length:32}).length)};let snd=null,xN=0,xOr=0,x1=0,drop=o.dly||0;
+    let row=0,col=0,lastL=0,cyc=0,bits1=0,bits2=0,ssOn=0,ssEn=0,sNow=0,sOr=0,s1=0,swCol=0,dig=0,sCmd=0,sCmd0=0,btn=0,tI=0,tV=0,vb=0,irqT=0;const lampA=new Uint8Array(8),sA=new Uint16Array(32),sB=new Uint16Array(32),lay=LAY11[o.lay]||null,mux=o.mux?1<<o.mux-1:0,own=(o.ss||[]).map(n=>n||0);
+    const lampTo=()=>{if(cyc-lastL>60)for(let c=0;c<8;c++)if(col>>c&1)lampA[c]|=row;lastL=cyc};
+    const sols=()=>{let v=bits1|bits2<<8;if(v&mux)v=o.rk?v&0x8fef|(v&0x10)<<20|(v&0x7000)<<13:v&0xff00|(v&255)<<24;if(ssEn)v|=1<<22|ssOn<<16;sNow=v>>>0;sOr=(sOr|sNow)>>>0},ss=(n,v)=>{if(v)ssOn&=~(1<<n);else ssOn|=1<<n;sols()};
+    let pend=null;const inv=o.inv?255:0,seg=(i,hi,v)=>{v^=inv;if(pend){const p=pend;pend=null;if(!(p[0]===i&&p[1]===hi&&v===0&&cyc-p[2]<=16))sA[p[0]]|=p[1]?0xff00:0xff}if(v===255)pend=[i,hi,cyc];else sA[i]|=hi?v<<8:v},com=(i,v)=>{if(v)sA[i]|=0x80};
+    const P=[pia6821({oa:v=>{sCmd0=v},ob:v=>{bits2=v;sols()},ca2:v=>{if(!v&&snd)snd.write(256|sCmd0)},cb2:v=>{ssEn=v?0:1;sols()}}),
+      pia6821({oa:v=>{lampTo();row=~v&255},ob:v=>{lampTo();col=v},ca2:v=>ss(5,v),cb2:v=>ss(4,v)}),
+      pia6821({ra:()=>0,oa:v=>{v&=15;if(v!==dig){sB[dig]=sA[dig];sB[16+dig]=sA[16+dig];dig=v;sA[v]=sA[16+v]=0}},ob:v=>seg(16+dig,0,v),ca2:v=>com(16+dig,v),cb2:v=>com(dig,v)}),
+      pia6821({oa:v=>seg(dig,1,v),ob:v=>seg(dig,0,v),ca2:v=>ss(1,v),cb2:v=>ss(2,v)}),
+      pia6821({ra:()=>{let q=0;for(let c=0;c<8;c++)if(swCol>>c&1)q|=sw[c];return q},ob:v=>{swCol=v},ca2:v=>ss(0,v),cb2:v=>ss(3,v)}),
+      pia6821({rb:()=>snd?snd.read():0,oa:v=>{if(o.low)seg(16+dig,1,v)},ob:v=>{sCmd=v},cb2:v=>{if(v)return;if(o.fans&&!(sCmd&0xe0)){xN=~sCmd&31;xOr|=xN}else if(drop)drop--;else if(snd)snd.write(sCmd)}})];
+    const pi=a=>a>=0x2100&&a<0x2104?0:a>=0x2400&&a<0x3404&&!(a&0x3fc)?(a-0x2000>>10):-1;m.P=P;
+    const rd=a=>a>=0x4000?rom[a]:a<0x2000?ram[a]:pi(a)>=0?P[pi(a)].read(a&3):255,wr=(a,v)=>{if(a<0x2000)ram[a]=v;else if(a===0x2200){bits1=v;sols()}else{const n=pi(a);if(n>=0)P[n].write(a&3,v)}};
+    const cpu=cpu6808(rd,wr);m.cpu=cpu;
+    const frame=()=>{vb^=1;const f=ssEn?btn:0;m.sol2=(f&1?3:0)|(f&2?12:0)|(f&4?0x30:0)|(f&8?0xc0:0);if(ssEn)for(let i=0;i<own.length;i++)if(own[i]&&m.getSw(own[i]))sOr|=1<<16+i;m.sol=(sOr|s1)>>>0;s1=sOr;sOr=sNow;m.ext=xOr|x1;x1=xOr;xOr=xN;if(o.sw2)m.setSw(2,!!(m.sol&mux));
+      if(vb){lampTo();for(let i=0;i<8;i++){m.lamps[i]=lampA[i];lampA[i]=0}let ch=0;for(let i=0;i<m.seg.length;i++){const q=lay?lay[i]:i,v=q>63?sB[q-64]>>8:sB[q];if(v!==m.seg[i]){m.seg[i]=v;ch=1}}if(ch)m.frameNo++}};
+    m.run=n=>{let left=n/2;while(left>0){let k=0;while(k<24){cpu.irq=irqT>0||P[0].irq|P[1].irq|P[2].irq|P[3].irq|P[4].irq|P[5].irq?1:0;const q=cpu.run();k+=q;cyc+=q;if(irqT>0&&(irqT-=q)<=0){P[2].ca1(0);P[2].cb1(0)}if((tI+=q)>=928){tI-=928;irqT=32;P[2].ca1(sw[8]&1);P[2].cb1(sw[8]>>1&1)}}
+      if((tV+=k)>=16667){tV-=16667;frame()}left-=k;if(snd)snd.sync(k*2)}};
+    m.reset=()=>{for(const p of P)p.reset();bits1=bits2=ssOn=ssEn=0;drop=o.dly||0;sols();cpu.reset();if(snd)snd.reset()};
+    // switches 1-64; -7 the "advance" button, -6 the up/down one inside the coin door; the flipper buttons (82 right, 84 left) also press the machine's own flipper switches
+    m.setSw=(n,on)=>{if(n===-7||n===-6){const b=n===-7?1:2;if(on)sw[8]|=b;else sw[8]&=~b;return}if(n>=81&&n<=88){const b={82:1,84:2,86:4,88:8}[n];if(!b)return;if(on)btn|=b;else btn&=~b;const q=o.flip||[58,57];if(b<3)m.setSw(q[b===2?0:1],on);return}if(n<1||n>64)return;n--;if(on)sw[n>>3]|=1<<(n&7);else sw[n>>3]&=~(1<<(n&7))};
+    m.getSw=n=>n===-7?!!(sw[8]&1):n===-6?!!(sw[8]&2):n>=81&&n<=88?!!(btn&({82:1,84:2,86:4,88:8}[n]||0)):n>0&&n<65?!!(sw[n-1>>3]>>(n-1&7)&1):false;
+    m.pixels=out=>{out.fill(0);return out};m.setSound=s=>{snd=s;m.snd=s};return m}
+  // ==== Williams, 1977-1984 ("System 3" to "System 7"): the forerunner of System 11, with plain numbers of 7 bars for the scores and one small sound board. Learned from PinMAME (s4.c, s6.c, s7.c, wmssnd.c, BSD-3-Clause); our own code.
+  // rom: 64 KB, the program in its upper half (the address line A15 isn't connected). o.sys: 4 (also 3), 6 or 7; o.ss: the switches that fire the special coils from 17 on by themselves; o.sb: how the sound lines are wired on the first ones; o.s6snd: System 7 with a System 6 sound board
+  const LAYO={w6:[...RG(0,5),...RG(8,13),...RG(20,25),...RG(28,33),14,15,6,7],w7:[...RG(1,7),...RG(9,15),...RG(21,27),...RG(29,35),0,8,20,28],w7b:[...RG(21,27),...RG(29,35),...RG(1,7),...RG(9,15),0,8,20,28],wf:[...RG(0,13),...RG(20,33),34,35,14,15]},BCD7=[63,6,91,79,102,109,125,7,127,111,0,0,0,0,0,0];
+  function sysOld(rom,o){const S7=o.sys===7,ram=new Uint8Array(0x2000),sw=new Uint8Array(9),io=new Uint8Array(256),lay=LAYO[o.lay]||LAYO.w6,m={ram,io,lamps:new Uint8Array(8),gi:[0,0,0,0,0],sol:0,sol2:0,ext:0,frameNo:0,de:true,s11:true,lay:o.lay,seg:new Uint16Array(lay.length)};let snd=null,dip0=o.dip===undefined?2:o.dip&7;
+    let row=0,col=0,lastL=0,cyc=0,bits1=0,bits2=0,ssOn=0,ssEn=0,sNow=0,sOr=0,s1=0,swCol=0,dig=0,btn=0,tI=0,tV=0,vb=0,irqT=0,sCmd=-1,bA=0;const lampA=new Uint8Array(8),sA=new Uint16Array(40),sB=new Uint16Array(40),cA=new Uint8Array(40),own=(o.ss||[]).map(n=>n||0),sb=o.sb||0;
+    const lampTo=()=>{if(cyc-lastL>60)for(let c=0;c<8;c++)if(col>>c&1)lampA[c]|=row;lastL=cyc};
+    const sols=()=>{let v=bits1|bits2<<8;if(ssEn)v|=1<<(S7?24:22)|(ssOn&(S7?255:63))<<16;sNow=v>>>0;sOr=(sOr|sNow)>>>0},ss=(n,v)=>{if(v)ssOn&=~(1<<n);else ssOn|=1<<n;sols()};
+    // the sound lines hold a number for a while: only a change of it is handed on
+    const say=d=>{let v;if(sb&2){v=0x30|d&15|(d&16)<<3|(dip0&2?0:0x40);if(sb&4)v=v&0xef|(d&0x40)>>2;if(sb&8)v=v&0xdf|bA&0x20;if(sb&16)v=v&0x7f|bA&0x80}else v=d&31|dip0<<5;v&=255;if(v===sCmd)return;sCmd=v;if(snd)snd.write(v)};
+    const digit=v=>{v&=15;if(v===dig)return;sB[dig]=sA[dig];sB[20+dig]=sA[20+dig];dig=v;sA[v]=sA[20+v]=0},bcd=v=>{sA[dig]|=BCD7[v>>4];sA[20+dig]|=BCD7[v&15]};
+    const P=[pia6821({ra:()=>255,oa:digit,ob:bcd,cb2:v=>ss(5,v)}),
+      pia6821({ra:()=>{let q=0;for(let c=0;c<8;c++)if(swCol>>c&1)q|=sw[c];return q},ob:v=>{swCol=v},ca2:v=>ss(3,v),cb2:v=>ss(2,v)}),
+      pia6821({oa:v=>{lampTo();row=~v&255},ob:v=>{lampTo();col=v},ca2:v=>ss(1,v),cb2:v=>ss(0,v)}),
+      pia6821({oa:v=>{bits1=v;sols();if(sb&24){bA=sb&8?(~v&0x40)>>1:(~v&0x10)<<3;say(~bits2&255)}},ob:v=>{bits2=v;sols();if(!S7||o.s6snd)say(~v&255)},ca2:v=>ss(4,v),cb2:v=>{ssEn=v?1:0;sols()}}),
+      pia6821({ra:()=>255,rb:()=>0x3f,oa:v=>{if(!o.s6snd)say(v)},ob:v=>{if(v&0x80)cA[1+dig]=1;if(v&0x40)cA[21+dig]=1},ca2:v=>ss(7,v),cb2:v=>ss(6,v)})];m.P=P;
+    const pi=a=>a&0x3fc?-1:(a>>10)===10&&a<0x2804?0:a>=0x3000&&a<0x3004?1:a>=0x2400&&a<0x2404?2:-1,pin=a=>a>=0x2200&&a<0x2204?3:S7&&a>=0x2100&&a<0x2104?4:pi(a);
+    // the settings are kept in a memory of 4 bits a byte: the upper ones read as set
+    const at=a=>S7&&a<0x100?a+0x1000:a;
+    const rd=a=>{if(a&0x8000||a>=0x5000)return rom[a|0x8000];if(a<0x200)return ram[at(a)];if(S7&&a>=0x1000&&a<0x1400)return ram[a];const n=pin(a);return n>=0?P[n].read(a&3):255},wr=(a,v)=>{if(a<0x100)ram[at(a)]=v;else if(a<0x200)ram[a]=v|0xf0;else if(S7&&a>=0x1000&&a<0x1400)ram[a]=v;else{const n=pin(a);if(n>=0)P[n].write(a&3,v)}};
+    const cpu=cpu6808(rd,wr);m.cpu=cpu;
+    const frame=()=>{vb^=1;const f=ssEn?btn:0;m.sol2=(f&1?3:0)|(f&2?12:0)|(f&4?0x30:0)|(f&8?0xc0:0);if(ssEn)for(let i=0;i<own.length;i++)if(own[i]&&m.getSw(own[i]))sOr|=1<<16+i;m.sol=(sOr|s1)>>>0;s1=sOr;sOr=sNow;
+      if(vb){lampTo();for(let i=0;i<8;i++){m.lamps[i]=lampA[i];lampA[i]=0}let ch=0;for(let i=0;i<lay.length;i++){const q=lay[i],v=sB[q]?sB[q]|(cA[q]?128:0):0;if(v!==m.seg[i]){m.seg[i]=v;ch=1}}cA.fill(0);if(ch)m.frameNo++}};
+    m.run=n=>{let left=n/2;const T1=o.sys===4?969:928;while(left>0){let k=0;while(k<24){cpu.irq=irqT>0||o.sys!==4&&(P[0].irq|P[1].irq|P[2].irq|P[3].irq|P[4].irq)?1:0;const q=cpu.run();k+=q;cyc+=q;if(irqT>0&&(irqT-=q)<=0){P[0].ca1(0);P[0].cb1(0)}if((tI+=q)>=T1){tI-=T1;irqT=32;P[0].ca1(sw[8]&1);P[0].cb1(sw[8]>>1&1)}}
+      /* the processor runs at 0.895 MHz here, not at the 1 MHz the rest of the program counts in */if((tV+=k)>=14915){tV-=14915;frame()}left-=k*1.11746;if(snd)snd.sync(k*2.23492)}};
+    m.reset=()=>{P[0].ca1(0);P[0].cb1(0);for(const p of P)p.reset();/* in this order: a change on those lines after it would count as the advance button, and the machine starts with its tests */bits1=bits2=ssOn=ssEn=dig=0;sCmd=-1;sA.fill(0);sB.fill(0);sols();cpu.reset();if(snd)snd.reset()};
+    // switches 1-64; -7 the "advance" button, -6 auto/manual; the flipper buttons (82 right, 84 left) also press the machine's own flipper switches where it has them
+    m.setSw=(n,on)=>{if(n===-7||n===-6){const b=n===-7?1:2;if(on)sw[8]|=b;else sw[8]&=~b;return}if(n>=81&&n<=88){const b={82:1,84:2,86:4,88:8}[n];if(!b)return;if(on)btn|=b;else btn&=~b;const q=o.flip||[0,0];if(b<3)m.setSw(q[b===2?0:1],on);return}if(n<1||n>64)return;n--;if(on)sw[n>>3]|=1<<(n&7);else sw[n>>3]&=~(1<<(n&7))};
+    m.getSw=n=>n===-7?!!(sw[8]&1):n===-6?!!(sw[8]&2):n>=81&&n<=88?!!(btn&({82:1,84:2,86:4,88:8}[n]||0)):n>0&&n<65?!!(sw[n-1>>3]>>(n-1&7)&1):false;
+    m.pixels=out=>{out.fill(0);return out};m.setSound=s=>{snd=s;m.snd=s};return m}
+  // its sound board: a 6808 with 128 bytes of memory, one 8-bit output and, on some, a voice. roms: {cpu,s7,s5,s6,s4}, idle: the number on the lines when nothing is asked
+  function oldSound(roms){const V=cvsd(),b={rate:55930.39,out:new Float32Array(2)},R=new Uint8Array(0x8000).fill(255),ram=new Uint8Array(128),mask=roms.sb&2?0xbf:0x1f;for(let p=0x7000;p<0x8000;p+=roms.cpu.length)R.set(roms.cpu.subarray(0,0x8000-p),p);for(const [k,a] of [['s7',0x3000],['s5',0x4000],['s6',0x5000],['s4',0x6000]])if(roms[k])R.set(roms[k].subarray(0,0x1000),a);
+    let lat=255,dac=128,q=[],h=0,acc=0,f1=0,f2=0,dc=0,g=0;const p=pia6821({rb:()=>lat,oa:v=>{dac=v},ca2:v=>V.set(v),cb2:v=>{if(v)V.clk()}});
+    const c=cpu6808(a=>{a&=0x7fff;return a<128?ram[a]:a>=0x400&&a<0x404?p.read(a&3):a>=0x3000?R[a]:255},(a,v)=>{a&=0x7fff;if(a<128)ram[a]=v;else if(a>=0x400&&a<0x404)p.write(a&3,v)});
+    const put=v=>{lat=v;p.cb1((v&mask)===mask?0:1)};b.cpu=c;b.reset=()=>{q=[];p.reset();put(255);c.reset()};b.command=v=>{q.push(v)};
+    // one sample; a number stays on the lines for at least two thousandths of a second
+    b.step=()=>{if(h>0)h--;else if(q.length){put(q.shift());h=112}acc+=16;while(acc>0){c.irq=p.irq;acc-=c.run()}f1+=(V.out()-f1)*0.32;f2+=(f1-f2)*0.32;g+=((dac-128)/128*0.3-g)*0.5;const d=f2*0.9+g;dc+=(d-dc)*0.0011;b.out[0]=b.out[1]=d-dc};return b}
+  // the speech chip HC-55516: one bit at a time makes the voice. bit(v): the next bit is clocked in
+  function cvsd(){let dig=0,sh=0,syl=0,q=0;return {set:v=>{dig=v?1:0},clk(){sh=(sh<<1|dig)&7;q=(q+(dig?1:-1)*0.060586937*syl)*0.939413063;syl=syl*0.984496437+0.015503563*(sh===0||sh===7?1.7:0)},out:()=>q}}
+  // ---- the two sound boards of System 11, both at once. c: 6809 with FM music, speech and a plain 8-bit output (u4,u19,u20); p: a 6808 on the main board with speech and an 8-bit output (u21,u22), told apart by bit 8 of the command
+  function s11Sound(roms,reply){const ym=ym2151(on=>pc.ca1(on?0:1)),V=cvsd(),W=cvsd(),b={ym,rate:55930.39,out:new Float32Array(2)};let latC=0,latP=0,dacC=128,dacP=128,ck=0,rep=0,qC=[],qP=[],hC=0,hP=0,aC=0,aP=0,f1=0,f2=0,g1=0,g2=0,dc=0;
+    const C=new Uint8Array(0x40000).fill(255);[roms.u4,roms.u19,roms.u20].forEach((r,k)=>{if(r&&r.length)for(let p=0;p<0x10000;p+=r.length)C.set(r.subarray(0,0x10000-p),k*0x10000+p)});let off=0;const hasC=!!roms.u4,rc=new Uint8Array(0x2000);
+    const pc=pia6821({rb:()=>latC,oa:v=>{dacC=v},ob:v=>{rep=v},ca2:v=>{if(!v)ym.reset()},cb2:v=>{if(!v&&reply)reply(rep)}});
+    const cc=cpu6809(a=>a>=0x8000?C[off+a-0x8000]:a<0x2000?rc[a]:a>=0x4000&&a<0x5000?pc.read(a&3):a>=0x2000&&a<0x3000&&a&1?ym.status():255,
+      (a,v)=>{if(a<0x2000)rc[a]=v;else if(a<0x3000){if(a&1)ym.data(v);else ym.addr(v)}else if(a>=0x4000&&a<0x5000)pc.write(a&3,v);else if(a>=0x6000&&a<0x6800){V.set(v&1);ck=0}else if(a>=0x6800&&a<0x7000){if(!ck)V.clk();ck=1}else if(a>=0x7800&&a<0x8000)off=((v&3)+((v&8)>>1))%4*0x10000+(v&4?0x8000:0)});
+    const M=new Uint8Array(0x10000).fill(255);if(roms.u21){const u=roms.u21;M.set(u.subarray(0,0x8000),u.length<0x8000?0x4000:0)}if(roms.u22){const u=roms.u22;if(u.length<0x8000){M.set(u,0x8000);M.set(u,0xc000)}else M.set(u.subarray(0,0x8000),0x8000)}if(!roms.u21&&roms.u22){M.set(roms.u22.subarray(0,0x4000),0x4000)}
+    const hasP=!!(roms.u22||roms.u21),rp=new Uint8Array(0x1000);let b0=0xc000,b1=0x4000;const pp=pia6821({ra:()=>latP,ob:v=>{dacP=v},ca2:v=>{if(v)W.clk()},cb2:v=>W.set(v)});
+    const cp=cpu6808(a=>a>=0xc000?M[b1+a-0xc000]:a>=0x8000?M[b0+a-0x8000]:a<0x1000?rp[a]:a>=0x2000&&a<0x2004?pp.read(a&3):255,(a,v)=>{if(a<0x1000)rp[a]=v;else if(a===0x1000){b0=0x8000+((v&1)<<14);b1=(v&2)<<13}else if(a>=0x2000&&a<0x2004)pp.write(a&3,v)});
+    let nmiL=0;b.cpu=cc;b.cpu2=cp;b.reset=()=>{qC=[];qP=[];off=0;b0=0xc000;b1=0x4000;pc.reset();pp.reset();ym.reset();cc.reset();cp.reset();nmiL=0};b.command=v=>{(v&256?qP:qC).push(v&255)};
+    // one sample. The boards' own mix: speech 100, the 8-bit outputs less, music least
+    b.step=()=>{if(qC.length&&--hC<0){latC=qC.shift();pc.cb1(1);pc.cb1(0);hC=40}if(qP.length&&--hP<0){latP=qP.shift();pp.ca1(1);pp.ca1(0);hP=40}
+      if(hasC){aC+=35.75882;while(aC>0){const p=pc.irq,k=pc.why;cc.firq=p&&k&1?1:0;const n=p&&k&2?1:0;if(n&&!nmiL)cc.nmi=1;nmiL=n;aC-=cc.run()}ym.step()}
+      if(hasP){aP+=17.87941;while(aP>0){cp.irq=pp.irq;aP-=cp.run()}}
+      f1+=(V.out()-f1)*0.32;f2+=(f1-f2)*0.32;g1+=(W.out()-g1)*0.32;g2+=(g1-g2)*0.32;const d=(f2+g2)*0.9+(dacC-128)/128*0.38+(dacP-128)/128*0.26;dc+=(d-dc)*0.0004;/* the voice chip keeps its last level when it stops talking: only changes are heard */const s=d-dc;b.out[0]=s+ym.out[0]/32768*0.16;b.out[1]=s+ym.out[1]/32768*0.16};return b}
   // ==== Sega and Stern, 1995-2005 (the "Whitestar" board): one 6809 at 2 MHz, the display board above, and the BSMT2000 sound board. Learned from PinMAME (BSD-3-Clause); our own code.
   // rom: 128 KB, seen 16 KB at a time at 4000, its last 32 KB at 8000. o.dmd: the display's ROM; o.ff: where the program keeps "the flippers are live"; o.led: the ring lights' board of The Lord of the Rings; o.aux: three more coils
   function whitestar(rom,o){const ram=new Uint8Array(0x2000),sw=new Uint8Array(9),io=new Uint8Array(256),NL=o.led?13:10,m={ram,io,lamps:new Uint8Array(NL),gi:[0,0,0,0,0],sol:0,sol2:0,aux:0,frameNo:0,de:true,se:true},dmd=deDmd32(o.dmd),top=rom.length-0x8000,on=new Uint32Array(NL*8);
@@ -612,7 +692,7 @@ const ROMEMU_SRC=()=>{
     m.strobe=(st,d)=>{const put=(k,n)=>{m.ext=(m.ext&~(((1<<n)-1)<<k)|(d&(1<<n)-1)<<k)>>>0};if(o.led3&&st&(o.led3===1?8:16))for(let i=0;i<3;i++)led(86+i,d>>(2-i)&1?255:0);if(o.aux8&&st&(o.aux8===1?16:32))put(0,8);if(o.aux6&&st&32)put(0,6);if(o.aux12){if(st&16)put(8,6);if(st&32)put(0,6)}if(o.flames&&st&8)for(let i=0;i<8;i++)led(151+i,d>>i&1?255:0);
       if(o.tron){if(st&16)for(let i=0;i<3;i++)led(101+i,d>>(3+i)&1?255:0);if(st&32)for(let i=0;i<3;i++)led(104+i,d>>(3+i)&1?255:0)}if(o.fg&&st&128){fgL.unshift(d);fgL.length=4;const c=fgL[0]&128?0:fgL[3];for(let g=0;g<2;g++)if(c>>g&1)for(const [k,w,n] of [[2,0,4],[1,8,4],[0,16,5]])for(let i=0;i<n;i++)led(81+g*24+w+i,fgL[k]>>i&1?255:0)}};const fgL=[0,0,0,0];
     m.pixels=out=>{for(let i=0;i<4096;i++)out[i]=pic[i];return out};m.setSound=s=>{m.snd=s};return m}
-  return {cpu6809,wpc,pic,ym2151,wpcSound,adsp2105,dcsSound,cpu6808,cpuZ80,dataEast,whitestar,arm7,deSound1,deSound2,deSound3,sam}};
+  return {cpu6809,wpc,pic,ym2151,wpcSound,adsp2105,dcsSound,cpu6808,cpuZ80,dataEast,sys11,s11Sound,sysOld,oldSound,whitestar,arm7,deSound1,deSound2,deSound3,sam}};
 const ROMEMU=ROMEMU_SRC();
 /* Notices for the parts that follow other projects' code (the security chip, the speech chip's filter, the signal processor):
    PinMAME, wpc.c, hc55516.c and adsp2100.c: BSD-3-Clause, copyright (C) 1999-2026 PinMAME development team and contributors, and Aaron Giles. Redistribution and use in source and binary forms, with or without

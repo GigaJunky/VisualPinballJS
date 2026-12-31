@@ -10,7 +10,7 @@ const b2sPic=async im=>{const b=atob(im.replace(/\s/g,'')),u=new Uint8Array(b.le
 async function b2sShrink(t,w){if(t.length<1.5e6)return t;const k=Math.min(1,1400/w),out=[],A=' Image="';let at=0,q;
   while((q=t.indexOf(A,at))>=0){const a=q+A.length,z=t.indexOf('"',a);if(z<0)break;let r=t.slice(a,z);out.push(t.slice(at,a));at=z;if(r.length>200)try{const p=await b2sPic(r),[c,g]=mk(Math.max(1,Math.round(p.width*k)),Math.max(1,Math.round(p.height*k)));g.imageSmoothingQuality='high';g.drawImage(p,0,0,c.width,c.height);p.close();const d=c.toDataURL('image/webp',0.9);c.width=c.height=1;if(d.startsWith('data:image/webp')&&d.length<r.length)r=d.slice(d.indexOf(',')+1)}catch(_){}out.push(r)}
   out.push(t.slice(at));return out.join('')}
-function b2sReset(){BGL.run++;Object.assign(BGL,{on:false,used:false,cv:null,g:null,base:null,tex:null,bulbs:[],scores:[],anims:new Map(),data:new Map(),dig:[],anim:new Map(),k:null,dirty:false,sig:'',lit:false,last:null,reels:null,roll:false,rt:0});const m=$('mov');if(m&&m.firstChild&&m.firstChild.$b2s){m.replaceChildren();m.hidden=true}}
+function b2sReset(){BGL.run++;Object.assign(BGL,{on:false,used:false,cv:null,g:null,base:null,tex:null,bulbs:[],scores:[],anims:new Map(),data:new Map(),dig:[],anim:new Map(),k:null,dirty:false,sig:'',lit:false,last:null,reels:null,roll:false,rt:0,own:false,rom:false});const m=$('mov');if(m&&m.firstChild&&m.firstChild.$b2s){m.replaceChildren();m.hidden=true}}
 // the picture is drawn at k = {x, y, s} on the backglass canvas
 async function b2sLoad(text,cv,k){const my=BGL.run;let d;try{d=new DOMParser().parseFromString(text,'text/xml').documentElement}catch(_){return}
   const at=(e,n,v)=>e.hasAttribute(n)?e.getAttribute(n):v,num=(e,n,v)=>{const x=parseFloat(at(e,n,''));return isFinite(x)?x:v},rgb=(s,v)=>{const m=/^(\d+)\.(\d+)\.(\d+)$/.exec(s||'');return m?[+m[1],+m[2],+m[3]]:v};
@@ -81,7 +81,10 @@ function b2sDraw(){const {g,cv,k}=BGL;g.globalCompositeOperation='source-over';g
   if(BGL.reels)reelsDraw(g);
   g.restore();g.strokeStyle='#ffb347';g.lineWidth=8;g.strokeRect(14,14,cv.width-28,cv.height-28)}
 // once a picture: anything changed? at most 15 times a second (6 on a phone or headset)
-function b2sTick(){if(!BGL.on)return;const now=performance.now();const mob=/Mobile|Android|Quest|OculusBrowser/i.test(navigator.userAgent);if(now-BGL.t<(BGL.roll?mob?66:30:mob?160:66))return;const dt=Math.min(0.2,(now-BGL.t)/1000);BGL.t=now;let ch=BGL.dirty;if(!G.paused&&reelsTurn(dt))ch=true;
+// a machine's own number displays: the backglass's digits are counted as the ROM's are, from 1, unless the script sends them itself
+function b2sRom(){const M=SCR.vpm&&SCR.vpm.running&&SCR.vpm.$M,q=M&&M.seg;if(!q||BGL.own||!BGL.scores.length)return;if(!BGL.rom){if(!q.some(v=>v))return;BGL.rom=true}
+  const Q=SEGLAY[M.lay];for(let i=0;i<q.length;i++){let v=q[i];if(Q&&Q.s7(i)&&v&64)v|=0x800;if(BGL.dig[i+1]!==v){BGL.dig[i+1]=v;BGL.dirty=true}}}
+function b2sTick(){if(!BGL.on)return;const now=performance.now();const mob=/Mobile|Android|Quest|OculusBrowser/i.test(navigator.userAgent);if(now-BGL.t<(BGL.roll?mob?66:30:mob?160:66))return;const dt=Math.min(0.2,(now-BGL.t)/1000);BGL.t=now;b2sRom();let ch=BGL.dirty;if(!G.paused&&reelsTurn(dt))ch=true;
   for(const b of BGL.bulbs){const v=b2sLit(b);if(v!==b.on){b.on=v;ch=true;if(b.rom&&v)BGL.used=true}}const M=SCR.vpm&&SCR.vpm.running?SCR.vpm:null;if(M)for(const [n,a] of BGL.anims)if(a.join[1]&&/^[lsg]/i.test(a.join[0])){const q=+a.join[1],c=a.join[0][0].toLowerCase(),v=!!(c==='l'?M.lamp(q):c==='s'?M.solenoid(q):M.gistring(q)>0);if(v!==!!a.was){a.was=v;if(v)b2sAnim(n);else b2sAnimStop(n)}}
   if(!ch)return;BGL.dirty=false;b2sDraw();
   if(TX.bg!==BGL.tex)return;gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,BGL.tex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,BGL.cv);gl.generateMipmap(gl.TEXTURE_2D);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);if(typeof ST==='object')ST.tex=null}
@@ -94,7 +97,7 @@ function b2sAnimEnd(a){a.id++;a.run=a.ask=false;if(a.end<3)for(const q of a.all)
 function b2sAnimStop(n){const a=BGL.anims.get(vbStr(n).toLowerCase());if(!a||!a.run)return;if(a.stop===2)a.ask=true;else b2sAnimEnd(a)}
 // the text on a backglass's letter displays (14 segments), for the machine's own score screen: a table like Dark Chaos shows its scores, bonus and initials nowhere else
 const SEG14=(()=>{const m=new Map();for(const [k,v] of Object.entries({A:[2167],B:[10767],C:[57],D:[8719],E:[121,2169],F:[2161,113],G:[2109],H:[2166],I:[8713],J:[31,30],K:[5232],L:[56],M:[1334],N:[4406],P:[2163],Q:[4159,4287],R:[6259],T:[8705],U:[62],V:[17456],W:[20534],X:[21760],Y:[9472],Z:[17417],0:[63,17471],1:[8704,6,1030],2:[2139],3:[2127,15],4:[2150],5:[2157],6:[2172,2173],7:[7,17409],8:[2175],9:[2159,2151],'-':[2112,64],'=':[2120],'+':[10816],'*':[32576],'/':[17408],'\\':[4352],'(':[5120],')':[16640],'?':[17414,10243],_:[8]}))for(const q of v)m.set(q,k);return m})();
-function b2sText(){if(!BGL.on)return null;const row=s=>{let t='';for(let i=0;i<s.n;i++){const v=BGL.dig[s.st+i];if(typeof v==='string'){t+=v;continue}const q=(v||0)&~0x8080;t+=(q?SEG14.get(q)||(q===0?' ':'.'):' ')+(v&0x80?',':'')}
+function b2sText(){if(!BGL.on||BGL.rom)return null;const row=s=>{let t='';for(let i=0;i<s.n;i++){const v=BGL.dig[s.st+i];if(typeof v==='string'){t+=v;continue}const q=(v||0)&~0x8080;t+=(q?SEG14.get(q)||(q===0?' ':'.'):' ')+(v&0x80?',':'')}
     /* O and 0, S and 5 have the same segments: a letter beside a letter */
     return t.trim().replace(/\S+/g,w=>/[A-Z]/.test(w)?w.replace(/0/g,'O').replace(/5/g,'S'):w).replace(/\s{3,}/g,'   ')};
   const L=BGL.scores.filter(s=>s.abc);if(!L.some(s=>s.n>=8)||!L.some(s=>{for(let i=0;i<s.n;i++)if(BGL.dig[s.st+i])return BGL.lit=true;return false})&&!BGL.lit)return null;
@@ -106,9 +109,9 @@ function b2sText(){if(!BGL.on)return null;const row=s=>{let t='';for(let i=0;i<s
 const B2SAPI=(()=>{const N=v=>typeof v==='boolean'?(v?1:0):Number(vbNum(v))||0;
   const data=(id,v)=>{if(!BGL.on)return;id=N(id);v=N(v);const was=BGL.data.get(id)||0;BGL.data.set(id,v);BGL.used=true;if(BGL.anim.size)for(const b of BGL.bulbs)if(b.id===id&&b.name)BGL.anim.delete(b.name);
     for(const [n,a] of BGL.anims)if(a.join[1]&&+a.join[1]===id&&!/^[lsg]/i.test(a.join[0]))if(v&&!was)b2sAnim(n);else if(!v&&was)b2sAnimStop(n)};
-  const put=(s,v)=>{if(!s)return;v=vbStr(v);if(s.last===v)return;s.last=v;const t=v.replace(/[^\d-]/g,'').slice(-s.n).padStart(s.n,' ');for(let i=0;i<s.n;i++)BGL.dig[s.st+i]=t[i];BGL.used=BGL.dirty=true};
+  const put=(s,v)=>{if(!s)return;BGL.own=true;v=vbStr(v);if(s.last===v)return;s.last=v;const t=v.replace(/[^\d-]/g,'').slice(-s.n).padStart(s.n,' ');for(let i=0;i<s.n;i++)BGL.dig[s.st+i]=t[i];BGL.used=BGL.dirty=true};
   const one=d=>(...a)=>a.length>1?data(a[0],a[1]):data(d,a[0]);
   const score=(id,v)=>put(BGL.scores.find(s=>s.id===N(id)),v),player=(p,v)=>{p=N(p);put(BGL.scores.find(s=>s.pl===p)||(BGL.scores.some(s=>s.pl>0)?null:BGL.scores.filter(s=>s.ty!==2)[p-1]),v)};
-  const api={b2ssetdata:data,b2spulsedata(id){data(id,1);setTimeout(()=>data(id,0),120)},b2ssetscore:score,b2ssetscoreplayer:player,b2ssetled(d,v){v=typeof v==='string'?v.slice(-1):N(v);d=N(d);if(BGL.dig[d]===v)return;BGL.dig[d]=v;BGL.used=BGL.dirty=true},b2ssetscoredigit(d,v){api.b2ssetled(d,vbStr(v))},b2ssetreel(d,v){api.b2ssetled(d,vbStr(v))},
+  const api={b2ssetdata:data,b2spulsedata(id){data(id,1);setTimeout(()=>data(id,0),120)},b2ssetscore:score,b2ssetscoreplayer:player,b2ssetled(d,v){v=typeof v==='string'?v.slice(-1):N(v);d=N(d);BGL.own=true;if(BGL.dig[d]===v)return;BGL.dig[d]=v;BGL.used=BGL.dirty=true},b2ssetscoredigit(d,v){api.b2ssetled(d,vbStr(v))},b2ssetreel(d,v){api.b2ssetled(d,vbStr(v))},
     b2ssetcredits(...a){put(BGL.scores.find(s=>s.ty===2),a[a.length-1])},b2ssetplayerup:one(30),b2ssetcanplay:one(31),b2ssetballinplay:one(32),b2ssettilt:one(33),b2ssetmatch:one(34),b2ssetgameover:one(35),b2ssetshootagain:one(36),b2sstartanimation:n=>b2sAnim(n),b2sstopanimation:n=>b2sAnimStop(n),b2sstopallanimations(){for(const n of BGL.anims.keys())b2sAnimStop(n)}};
   for(let i=1;i<=6;i++)api['b2ssetscoreplayer'+i]=v=>player(i,v);return api})();

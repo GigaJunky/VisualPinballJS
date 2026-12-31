@@ -6,7 +6,7 @@ A pinball machine in one web page. Open `VisualPinballJS.html` in a browser and 
 
 - Has its own tables: JS Comet, JS Storm Lab and endless random ones.
 - Opens your own Visual Pinball tables (`.vpx`, `.vpt`, or the zip you downloaded) and runs their scripts.
-- Runs real machines' ROMs if you have the files: Williams/Bally from 1990 to 1998, Data East from 1989 to 1994, Sega and Stern from 1995 to 2014.
+- Runs real machines' ROMs if you have the files: Williams/Bally from 1986 to 1998, older Williams from 1977 to 1984 (new, tested with Flash), Data East from 1989 to 1994, Sega and Stern from 1995 to 2014.
 - Works on computers, phones, tablets, the Steam Deck, and in VR and AR on a Meta Quest.
 
 Some tables still look or play differently than in Visual Pinball, and a ball can get stuck.

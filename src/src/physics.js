@@ -283,7 +283,7 @@ function stepBall(b,dt,nz){
   if(b.und){if(b.cap&&b.capK&&b.capK.under){underStep(b,dt);return}b.und=null}
   /* it rolled back into the hole that only serves balls, and the script has not kicked it out: on to the lane, behind the balls that wait there */
   if(b.cap&&b.rolled&&b.rolled===b.capK&&b.capT>4&&TABLE.serve&&TABLE.serve.has((b.capK.name||'').toLowerCase())){let y=PL.rest+R+0.004;for(const o of balls)if(o!==b&&o.live&&!o.cap&&laneBall(o))y=Math.max(y,o.y+2*R+0.002);console.log('ball moved on from '+b.capK.name+' to the plunger lane');Object.assign(b,{cap:false,capK:null,rolled:null,x:PL.x,y,z:0,vx:0,vy:0,ramp:null,air:0,floor:0,lvl:0,kickT:PT,movedT:PT})}
-  if(b.cap){const K=b.capK||SAU;b.capT+=dt;b.m3=null;if(b.tiny){b.vx=b.vy=0;b.z=K.z;return}
+  if(b.cap){const K=b.capK||SAU;b.anc=b.nud=null;if(b.capT<0.01)b.still=0;  /* a ball held by a hole isn't stuck: the count from before it was caught ran on, and a good kick was stopped by a shake for a stuck ball (Cyclone's side channel) */b.capT+=dt;b.m3=null;if(b.tiny){b.vx=b.vy=0;b.z=K.z;return}
     /* free play (no script): the drain takes the ball, any other hole gives it back after a moment, towards the middle of the table */
     if(TABLE.vpx&&!SCR.on&&b.capK&&!K.under&&!(b.tun>0)&&!K.to&&!(K.y<L*0.3&&Math.abs(K.x-PL.x)<PL.hw+0.015)){if(K.y<L*0.13||/drain|outhole|trough/i.test(K.name||'')){b.cap=false;b.capK=null;b.live=false;b.drained=true;b.lostWhy='drained in '+K.name;return}
       if(b.capT>1.4){K.$s=K.$t!==undefined&&PT-K.$t<3.2?(K.$s||0)+1:0;if(K.$s>7&&!TABLE.comet){K.$s=0;K.$n=0;K.$ok=0;K.$t=undefined;b.cap=false;b.capK=null;b.kickK=null;b.ramp=null;b.x=PL.x;b.y=PL.rest+R+0.004;b.z=0;b.vx=b.vy=0;b.lvl=b.floor=b.air=0;toast('That hole only lets the ball go under its own rules: back to the plunger');return}  /* tried every way out (AC/DC's bell) */K.$n=K.$t!==undefined&&PT-K.$t<3?(K.$n||0)+1:K.$ok||0;K.$ok=K.$n;K.$t=PT;  /* fell straight back in: another direction, and the one that worked is kept */
@@ -538,7 +538,7 @@ function colSeg(c,b){
   if(b.floor&&c.top!=null&&c.top<=b.floor+0.0065)return;
   const dx=c.bx-c.ax,dy=c.by-c.ay,l2=dx*dx+dy*dy;
   let t=l2>0?((b.x-c.ax)*dx+(b.y-c.ay)*dy)/l2:0;t=t<0?0:t>1?1:t;
-  const cx=c.ax+dx*t,cy=c.ay+dy*t;let nx=b.x-cx,ny=b.y-cy;const d2=nx*nx+ny*ny,min=(b.slim>0?R*(b.slimK||0.93):R)+c.r-(c.tol||0);
+  const cx=c.ax+dx*t,cy=c.ay+dy*t;let nx=b.x-cx,ny=b.y-cy;const d2=nx*nx+ny*ny,lw=c.top!=null&&c.kind!=='gate'&&!(c.r>0.002)?c.top-(b.floor||0):9,rr=lw>0&&lw<R?Math.sqrt(lw*(2*R-lw)):R,/* a wall lower than the ball's middle touches it further down, where the ball is narrower (Pin-Bot's anti-rebound wires, 3 mm high, held it above the drain) */min=(b.slim>0?rr*(b.slimK||0.93):rr)+c.r-(c.tol||0);
   if(d2>=min*min)return;
   if(c.ow&&(nx*c.ow[0]+ny*c.ow[1])<0)return;
   if(c.api&&(c.api._drop||c.api._col===false||c.api._open))return;

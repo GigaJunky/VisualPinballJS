@@ -60,6 +60,8 @@ async function openKept(key,name){NEED.key=key;let pack=null;try{pack=await cach
   if(pack.json&&!pack.json.exrV&&(pack.json.notes||[]).some(n=>/EXR pixel type/.test(n)))return false;
   /* converted before 0.9.322 without looking for its ROM, as its script has no space after LoadVPM (Fish Tales): again, once */
   {const j=pack.json;if(j&&!j.romV&&!j.gen&&j.from&&VPM.family(String(j.from.rom||''))&&!(pack.idx||[]).some(q=>/^rom\/|^look\.txt$/.test(q[0])))return false}
+  /* converted before 1.2.0 with plastic inserts that are models: again, once, so they light up */
+  {const j=pack.json;if(j&&!j.insV&&!j.gen&&(j.meshes||[]).filter(m=>m.glow).length<40&&(j.objects||[]).filter(o=>o.type==='Primitive'&&(/insert/i.test(o.img||'')||/^p\d+\w{0,4}$/i.test(o.name||''))).length>9)return false}
   /* converted before 1.1.0 with score wheels: again, once, for their pictures and places */
   {const j=pack.json;if(j&&!j.rlV&&!j.gen&&(j.objects||[]).some(o=>o.type==='DispReel'))return false}
   /* converted before 0.9.320: a metal part with a picture is as dark as its material says (R2-D2's head was too bright for his body) */
@@ -127,7 +129,7 @@ async function openVpx(blob,name,extra){let roms=extra.roms||[];if(extra.roms){e
     const buf=await blob.arrayBuffer();loadChk();
     const r=await workerConvert(buf,name,extra,(p,s)=>toast((mk?'Building a new table':'Converting '+name)+': '+(s||'')+' '+Math.round(p*100)+'%'));
     r.json.b2s=0;if(b2t&&extra.preview)try{const bm=await createImageBitmap(extra.preview.blob);r.json.b2s=1;const bw=bm.width;bm.close();r.files.push({name:'backglass.xml',data:new TextEncoder().encode(await b2sShrink(b2t,bw)+'<!--width '+bw+'-->'),z:true})}catch(e){console.log('live backglass: '+e.message)}
-    r.json.pfLook=1;r.json.exrV=1;r.json.metV=1;r.json.romV=1;r.json.rlV=1;if(r.json.from)r.json.from.app=VERSION;r.json.cstV=12;r.json.grvV=2;r.json.subV=1;r.json.decV=1;r.json.bumV=1;r.json.lgtV=1;r.json.lanV=1;r.json.hdrV=2;r.json.m3V=1;r.json.numV=1;r.json.pitV=1;r.json.lidV=1;r.json.shpV=12;r.json.lookV=VERSION;pack={json:r.json,files:r.files,made:Date.now(),rom:r.rom,used:r.used,missing:r.missing};
+    r.json.pfLook=1;r.json.exrV=1;r.json.metV=1;r.json.romV=1;r.json.rlV=1;r.json.insV=1;if(r.json.from)r.json.from.app=VERSION;r.json.cstV=12;r.json.grvV=2;r.json.subV=1;r.json.decV=1;r.json.bumV=1;r.json.lgtV=1;r.json.lanV=1;r.json.hdrV=2;r.json.m3V=1;r.json.numV=1;r.json.pitV=1;r.json.lidV=1;r.json.shpV=12;r.json.lookV=VERSION;pack={json:r.json,files:r.files,made:Date.now(),rom:r.rom,used:r.used,missing:r.missing};
     if(r.rom&&!roms.length)roms=await romHere(r.rom);
     if(r.rom&&!romOK(r.rom,roms))pack.files.push({name:'look.txt',data:new TextEncoder().encode(romWhy(r.rom,roms))});else for(const f of roms)pack.files.push(f);r.files=null;toBlobPack(pack);
     console.log('converted '+name+' in '+((performance.now()-t0)/1000).toFixed(1)+' s',r.json.notes);
@@ -156,7 +158,7 @@ async function openTableFile2(f,srv){
     const names=z.names().filter(n=>!n.endsWith('/')&&!/(^|\/)__MACOSX\//.test(n)),vpx=names.filter(n=>/\.vp[xt]$/i.test(n)).sort((a,c)=>a.replace(/\.vp[xt]$/i,'')<c.replace(/\.vp[xt]$/i,'')?-1:1);  /* v1.0.3 after v1.0 */
     if(!vpx.length||(names.some(n=>/(^|\/)blankTable\.vpx$/i.test(n))&&names.some(n=>/(^|\/)core\.vbs$/i.test(n)))){const vb=names.filter(x=>/\.vbs$/i.test(x));if(vb.length){const m={};for(const x of vb)m[x.split('/').pop().toLowerCase()]=new TextDecoder('windows-1252').decode(await z.bytes(x));let old={};try{old=(await toolDB('readonly',st=>st.get('helpers')))||{}}catch(_){}
         Object.assign(old,m);try{await toolDB('readwrite',st=>st.put(old,'helpers'))}catch(_){}try{localStorage.removeItem('vpjs-opening')}catch(_){}toast(vb.length+' helper scripts from '+f.name+' remembered');prevLast.then(o=>{if(o)lastDB('readwrite',st=>st.put(o,'last')).catch(()=>{})});showScripts(old);if(old['core.vbs'])needAgain();return}  /* a zip of helper scripts (like Visual Pinball's Scripts folder) */
-      throw new Error('there is no table (.vpx) in this zip')}
+      throw new Error(names.some(x=>/\.directb2s$/i.test(x))?'this zip is only a backglass. It is shown when you open its table: keep it in the Tables folder, with the same name as the table':'there is no table (.vpx) in this zip')}
     mine();PUP.local=srv?null:{n:f.name,z};  /* its movies stay in the file on the device */
     const roms=await romFiles(z,names);loadChk();
     // several tables in one zip: the player chooses (versions.js)
