@@ -102,6 +102,8 @@ async function openKept(key,name){NEED.key=key;let pack=null;try{pack=await cach
   /* converted before 0.9.284 with an unseen ramp in its plunger lane that ends 45 to 60 units up: what it leads onto may be a floor */
   {const j=pack.json,ph=j&&j.physics;if(j&&!j.lanV&&!j.gen&&ph&&ph.plunger&&(ph.ramps||[]).some(r=>{const o=(j.objects||[])[r.obj],q=r.pts[r.pts.length-1];return o&&o.vis===false&&o.h&&o.h[1]>45&&o.h[1]<=60&&o.h[1]-o.h[0]>=20&&Math.abs(q[0]-ph.plunger.x)<0.025}))return false}
   {const j=pack.json;if(j&&!j.lgtV&&!j.gen&&j.from&&j.from.vpxVersion>=1000)return false}
+  /* before 1.8.5: a table with bumpers: again, once, for their shape */
+  {const j=pack.json;if(j&&!j.jetV&&!j.gen&&j.from&&j.from.vpxVersion>=800&&(j.objects||[]).some(o=>o.type==='Bumper'))return false}
   {const j=pack.json;if(j&&!j.bumV&&!j.gen&&j.from&&j.from.vpxVersion<800&&(j.objects||[]).some(o=>o.type==='Bumper'))return false}
   /* before 0.9.274: a Visual Pinball 8 or 9 table, or one with a picture on a ramp: again, once, for its labels, cards, flipper colors and ramp sides */
   {const j=pack.json;if(j&&!j.decV&&!j.gen&&j.from&&(j.from.vpxVersion<1000||(j.objects||[]).some(o=>o.type==='Ramp'&&o.img)))return false}
@@ -115,21 +117,21 @@ async function openKept(key,name){NEED.key=key;let pack=null;try{pack=await cach
   {const j=pack.json;if(j&&!(j.cstV>=2)&&!j.gen&&j.from&&j.from.rom)return false}
   toast('Opening '+name+' (converted before) …');if(pack.files){toBlobPack(pack);await cacheDB('readwrite',st=>st.put(pack,key)).catch(()=>{})}  /* kept by an earlier version: store it the new way */
   const md5=(cidx()[key]||{}).md5;cacheUsed(key,pack,md5);cacheTidy(10).catch(()=>{});CURMD5=md5||null;await packIn(pack,name);if(CURMD5)statHashReady();return true}
-async function packIn(pack,name){await shrOpen();loadChk();await loadPack(blobPack(pack.blob,pack.idx),name.replace(/\.(vp[xt]|vpgen)$/i,''));
+async function packIn(pack,name){await shrOpen();loadChk();await loadPack(blobPack(pack.blob,pack.idx),name.replace(/\.vpjs\.zip$|\.(vp(?:[xt]|js)|vpgen)$/i,''));
   // say which helper scripts the table used, and which it asked for but were not found
-  const u=pack.used||[],m=pack.missing||[];if(TABLE.look)return;
+  const u=pack.used||[],m=pack.missing||[];{const d=TABLE.J&&TABLE.J.mod;if(d&&d.miss&&d.miss.length){toast(d.miss.length+' changes of this mod did not fit your version of the table: '+d.miss.slice(0,4).join(', '),9000);return}}if(TABLE.look)return;
   if(m.length&&!(await helperScripts())['core.vbs']){Object.assign(NEED,{m,J:TABLE.J,seen:false});if(!XR.session)return}  /* none at all: a card asks for them (input.js) */
   if(m.length)toast('Helper scripts missing: '+m.join(', ')+' – click Scripts… and choose your Visual Pinball Scripts folder',8000);
   else if(u.length)toast('Helper scripts used: '+u.join(', '),5000)}
 async function openVpx(blob,name,extra){let roms=extra.roms||[];if(extra.roms){extra={...extra};delete extra.roms}CURBLOB=blob;CURMD5=null;PROB.clear();lastErr='';
   const b2t=extra.b2s||null;if('b2s' in extra){extra={...extra};delete extra.b2s}  /* the numbers and lights of its backglass file */
-  LOAD.id={nm:name,isize:blob.size,time:extra.srcTime||0};const key=await packKey(name,blob.size,extra.srcTime);if(await openKept(key,name)){if(!CURMD5)fingerprint(blob,key);return}
+  LOAD.id={nm:name,isize:blob.size,time:extra.srcTime||0};const mod=MODS;if(mod)extra={...extra,mod:mod.data.slice(),modName:mod.name};const key=await packKey(mod?name.replace(/(\.\w+)$/,' + '+mod.name.replace(/\|/g,' ')+' '+mod.k+'$1'):name,blob.size,extra.srcTime);if(await openKept(key,name)){if(!CURMD5&&!mod)fingerprint(blob,key);return}
   {let pack=null;if(POCKET)tsndDrop(false);  /* the sounds of the table before (2001: 324 MB unpacked) make room for the converter; what it still plays is unpacked again */
-    const t0=performance.now();const mk=/\.vpgen$/i.test(name);toast(mk?'Building a new table …':'Converting '+name+' – the first time takes a moment …');
+    const t0=performance.now();const mk=/\.vpgen$/i.test(name)||EDITP;toast(mk?'Building a new table …':'Converting '+name+' – the first time takes a moment …');
     const buf=await blob.arrayBuffer();loadChk();
     const r=await workerConvert(buf,name,extra,(p,s)=>toast((mk?'Building a new table':'Converting '+name)+': '+(s||'')+' '+Math.round(p*100)+'%'));
     r.json.b2s=0;if(b2t&&extra.preview)try{const bm=await createImageBitmap(extra.preview.blob);r.json.b2s=1;const bw=bm.width;bm.close();r.files.push({name:'backglass.xml',data:new TextEncoder().encode(await b2sShrink(b2t,bw)+'<!--width '+bw+'-->'),z:true})}catch(e){console.log('live backglass: '+e.message)}
-    r.json.pfLook=1;r.json.exrV=1;r.json.metV=1;r.json.romV=1;r.json.rlV=1;r.json.insV=1;if(r.json.from)r.json.from.app=VERSION;r.json.cstV=12;r.json.grvV=2;r.json.subV=1;r.json.decV=1;r.json.bumV=1;r.json.lgtV=1;r.json.lanV=1;r.json.hdrV=2;r.json.m3V=1;r.json.numV=1;r.json.pitV=1;r.json.lidV=1;r.json.shpV=12;r.json.lookV=VERSION;pack={json:r.json,files:r.files,made:Date.now(),rom:r.rom,used:r.used,missing:r.missing};
+    r.json.pfLook=1;r.json.exrV=1;r.json.metV=1;r.json.romV=1;r.json.rlV=1;r.json.insV=1;if(r.json.from)r.json.from.app=VERSION;r.json.cstV=12;r.json.grvV=2;r.json.subV=1;r.json.decV=1;r.json.bumV=1;r.json.jetV=1;r.json.lgtV=1;r.json.lanV=1;r.json.hdrV=2;r.json.m3V=1;r.json.numV=1;r.json.pitV=1;r.json.lidV=1;r.json.shpV=12;r.json.lookV=VERSION;pack={json:r.json,files:r.files,made:Date.now(),rom:r.rom,used:r.used,missing:r.missing};
     if(r.rom&&!roms.length)roms=await romHere(r.rom);
     if(r.rom&&!romOK(r.rom,roms))pack.files.push({name:'look.txt',data:new TextEncoder().encode(romWhy(r.rom,roms))});else for(const f of roms)pack.files.push(f);r.files=null;toBlobPack(pack);
     console.log('converted '+name+' in '+((performance.now()-t0)/1000).toFixed(1)+' s',r.json.notes);
@@ -137,25 +139,37 @@ async function openVpx(blob,name,extra){let roms=extra.roms||[];if(extra.roms){e
     (async()=>{try{const total=pack.blob.size;const big=!/Quest|OculusBrowser|Mobile/i.test(navigator.userAgent)&&((navigator.storage&&navigator.storage.estimate?await navigator.storage.estimate().catch(()=>({})):{}).quota||0)>2e10/* an http:// page can't ask how much room there is */;if(!mk&&total<(big?1200:600)*1048576){  /* very large tables (Cyber Race) are kept on a computer with room for them */
       
       await cacheTidy(9);await cacheDB('readwrite',st=>st.put(pack,key));cacheUsed(key,pack,CURBLOB===blob?CURMD5:null)}}catch(e){console.log('could not keep the converted table: '+e.message)}})();
-    await packIn(pack,name);fingerprint(blob,key)}
+    await packIn(pack,name);if(!EDITP&&!mod)fingerprint(blob,key)}
 }
 const baseN=n=>n.split('/').pop().replace(/\.[^.]+$/,'').toLowerCase();
 /* the last table opened is kept (the file itself), so reloading the page opens it again; ?comet in the address opens Comet instead */
 const lastDB=(mode,fn)=>new Promise((res,rej)=>{const r=indexedDB.open('pinjs-last',1);r.onupgradeneeded=()=>r.result.createObjectStore('t');r.onerror=()=>rej(r.error);
   r.onsuccess=()=>{const db=r.result,tx=db.transaction('t',mode),q=fn(tx.objectStore('t'));tx.oncomplete=()=>{db.close();res(q&&q.result)};tx.onerror=()=>{db.close();rej(tx.error)}}});
+// a set of changes (a mod, made with the editor) needs the table it was made from: the one in the Tables folder, or in the folder chosen on this device
+let MODS=null;
+async function modBase(M){await TLIST.ready.catch(()=>{});await MYF.ready;const w=[M.base.file,M.base.vpx].filter(Boolean).map(n=>n.toLowerCase()),t=(tlAll()||[]).find(t=>w.includes(t.n.toLowerCase()))||(tlAll()||[]).find(t=>w.includes(t.n.toLowerCase().replace(/\.zip$/,'')));
+  const no=()=>new Error('it holds only changes to the table “'+(M.base.file||M.base.name)+'”. Put that table in the same Tables folder'+(M.base.author?' (it is by '+M.base.author+')':'')+', then open this again');if(!t)throw no();
+  if(t.u){loadText('Loading '+t.n+' …');const r=await fetch(t.u);if(!r.ok)throw no();const b=await r.blob();return [new File([b],t.n,{lastModified:Date.parse(r.headers.get('last-modified')||'')||0}),t.u]}
+  const r=await myFile(t,true).catch(()=>null);if(!r||!r.f)throw no();return [r.f,'']}
 async function openTableFile(f,srv){loadBegin(f.name);try{await openTableFile2(f,srv)}finally{loadEnd()}}
-async function openTableFile2(f,srv){
-  const prevLast=lastDB('readonly',st=>st.get('last')).catch(()=>null);lastDB('readwrite',st=>st.put(srv?{name:f.name,url:srv}:f.$h?{name:f.name,h:1}:f,'last')).catch(()=>{});
+async function openTableFile2(f,srv){if(EDITP)srv='';
+  const prevLast=lastDB('readonly',st=>st.get('last')).catch(()=>null);if(!EDITP&&!MODS)lastDB('readwrite',st=>st.put(srv?{name:f.name,url:srv}:f.$h?{name:f.name,h:1}:f,'last')).catch(()=>{});
   if(/[?&]comet\b/i.test(location.search)||(/[?&]make=/i.test(location.search)&&!/\.vpgen$/i.test(f.name)))try{history.replaceState(null,'',location.pathname)}catch(_){}  /* so a reload opens this table again, not JS Comet */
   VER.list=[];VER.zip='';VER.z=null;VER.url=srv||'';
   const mine=()=>{NEED.f=srv?null:f};
   try{localStorage.setItem('vpjs-opening',f.name)}catch(_){}  /* cleared once the table is open: a table that crashes the page is not reopened on the next start */
   try{
+    /* a table of our own: in one file, or as a zip with its pictures and sounds as files */
+    let own=/\.vpjs$/i.test(f.name);if(own||/\.zip$/i.test(f.name)){const T=await VZIP.look(f);loadChk();if(T){const q=new File([new Blob(VTAB.write(T))],f.name,{lastModified:f.lastModified||0});if(f.$base)q.$base=f.$base;f=q;own=true}}
+    if(own){mine();const buf=await f.arrayBuffer();if(!VTAB.is(buf))throw new Error('this is not a table made with the editor');const M=VTAB.read(buf);
+      if(M.mod){const [bf,bu]=f.$base?[f.$base,'']:await modBase(M);loadChk();MODS={data:new Uint8Array(buf),name:VZIP.strip(f.name),k:VMOD.hash(JSON.stringify([M.ch,M.del,M.script,M.ed,(M.add||[]).length,f.size]))};
+        try{return await openTableFile2(bf,bu)}finally{MODS=null}}
+      return await openVpx(f,f.name,{srcSize:f.size,srcTime:f.lastModified||0})}
     if(/\.vpgen$/i.test(f.name)){await openVpx(f,f.name,{});madeNote();return}
-    if(/\.vp[xt]$/i.test(f.name))mine();if(/\.vp[xt]$/i.test(f.name))return await openVpx(f,f.name,{srcSize:f.size,srcTime:f.lastModified||0});
+    if(/\.vp(?:[xt]|js)$/i.test(f.name))mine();if(/\.vp(?:[xt]|js)$/i.test(f.name))return await openVpx(f,f.name,{srcSize:f.size,srcTime:f.lastModified||0});
     loadText('Unpacking …');const z=await ZIP.open(f);loadChk();
     if(z.has('table.json'))return await loadPack(z,f.name.replace(/(\.pinball)?\.zip$/i,''));
-    const names=z.names().filter(n=>!n.endsWith('/')&&!/(^|\/)__MACOSX\//.test(n)),vpx=names.filter(n=>/\.vp[xt]$/i.test(n)).sort((a,c)=>a.replace(/\.vp[xt]$/i,'')<c.replace(/\.vp[xt]$/i,'')?-1:1);  /* v1.0.3 after v1.0 */
+    const names=z.names().filter(n=>!n.endsWith('/')&&!/(^|\/)__MACOSX\//.test(n)),vpx=names.filter(n=>/\.vp(?:[xt]|js)$/i.test(n)).sort((a,c)=>a.replace(/\.vp(?:[xt]|js)$/i,'')<c.replace(/\.vp(?:[xt]|js)$/i,'')?-1:1);  /* v1.0.3 after v1.0 */
     if(!vpx.length||(names.some(n=>/(^|\/)blankTable\.vpx$/i.test(n))&&names.some(n=>/(^|\/)core\.vbs$/i.test(n)))){const vb=names.filter(x=>/\.vbs$/i.test(x));if(vb.length){const m={};for(const x of vb)m[x.split('/').pop().toLowerCase()]=new TextDecoder('windows-1252').decode(await z.bytes(x));let old={};try{old=(await toolDB('readonly',st=>st.get('helpers')))||{}}catch(_){}
         Object.assign(old,m);try{await toolDB('readwrite',st=>st.put(old,'helpers'))}catch(_){}try{localStorage.removeItem('vpjs-opening')}catch(_){}toast(vb.length+' helper scripts from '+f.name+' remembered');prevLast.then(o=>{if(o)lastDB('readwrite',st=>st.put(o,'last')).catch(()=>{})});showScripts(old);if(old['core.vbs'])needAgain();return}  /* a zip of helper scripts (like Visual Pinball's Scripts folder) */
       throw new Error(names.some(x=>/\.directb2s$/i.test(x))?'this zip is only a backglass. It is shown when you open its table: keep it in the Tables folder, with the same name as the table':'there is no table (.vpx) in this zip')}
@@ -166,7 +180,7 @@ async function openTableFile2(f,srv){
     const n=vpx.length>1?await verChoose(f.name,z,vpx):vpx[0],b=baseN(n),pics=names.filter(x=>/\.(png|jpe?g|webp|gif)$/i.test(x)&&!/dmd[^/]*\//i.test(x)),vbs=names.filter(x=>/\.vbs$/i.test(x));
     if(vpx.length>1){toast('Opening '+n.split('/').pop()+' (1 of '+vpx.length+' in this zip)');try{localStorage.setItem('vpjs-opening',f.name)}catch(_){}}
     // converted before, and its checksum is known: no need to unpack the big file inside the zip again
-    {const t=f.lastModified||0,nm=n.split('/').pop(),key=await packKey(nm,z.entries.get(n.toLowerCase()).size,t);if((cidx()[key]||{}).md5){CURBLOB={size:0};CURMD5=null;PROB.clear();lastErr='';LOAD.id={nm,isize:z.entries.get(n.toLowerCase()).size,time:t};if(await openKept(key,nm))return}}
+    if(!MODS){const t=f.lastModified||0,nm=n.split('/').pop(),key=await packKey(nm,z.entries.get(n.toLowerCase()).size,t);if((cidx()[key]||{}).md5){CURBLOB={size:0};CURMD5=null;PROB.clear();lastErr='';LOAD.id={nm,isize:z.entries.get(n.toLowerCase()).size,time:t};if(await openKept(key,nm))return}}
     const pic=pics.find(p=>baseN(p)===b)||pics.find(p=>baseN(p).includes(b)||b.includes(baseN(p)))||(vpx.length===1?pics[0]:null);
     const sc=vbs.find(v=>baseN(v)===b)||(vpx.length===1&&vbs.length===1?vbs[0]:null);
     const extra={roms,from:f.name,srcSize:f.size,srcTime:f.lastModified||0};

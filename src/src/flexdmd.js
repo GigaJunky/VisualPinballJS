@@ -281,13 +281,13 @@ function tsndFile(n){const S=TABLE.J&&TABLE.J.sounds;return S?S[n]:null}
 function tsndLoad(n){if(TSND.pend.has(n))return TSND.pend.get(n);
   const pr=(async()=>{try{const f=tsndFile(n),u=f&&await tsndLong(n);if(u){TSND.buf.set(n,{url:u,sampleRate:48000,duration:60});return TSND.buf.get(n)}const T=TABLE,b=f&&await TABLE.z.blobOf(f);if(!b||!SND.ac)return null;const ab=await SND.ac.decodeAudioData(await b.arrayBuffer());if(T!==TABLE)return null;TSND.size+=ab.length*ab.numberOfChannels*4;TSND.buf.set(n,ab);return ab}
     catch(e){console.log('table sound '+n+': '+e.message);return null}})();TSND.pend.set(n,pr);return pr}
-function tsndPreload(){if(!TABLE.ownSnd||!SND.ac)return;const S=TABLE.J.sounds;let k=0;
+function tsndPreload(){const mine=TABLE.J&&TABLE.J.mine;if(!TABLE.ownSnd&&!mine||!SND.ac)return;const S=TABLE.J.sounds;let k=0;
   // short sounds now (a few at a time), long ones (music) when first played
-  const names=Object.keys(S),next=()=>{while(k<names.length&&!(POCKET&&TSND.size>6e7)/* a phone or headset: the rest when it is first played */){const n=names[k++];if(/^m_|music|song|theme|attract/i.test(n))continue;return tsndLoad(n).then(next)}};for(let i=0;i<4;i++)next()}
+  const names=TABLE.ownSnd?Object.keys(S):mine.slice(),next=()=>{while(k<names.length&&!(POCKET&&TSND.size>6e7)/* a phone or headset: the rest when it is first played */){const n=names[k++];if(/^m_|music|song|theme|attract/i.test(n))continue;return tsndLoad(n).then(next)}};for(let i=0;i<4;i++)next()}
 // many tables play their music as an ordinary sound: known by its name, or by being long
 const isMusic=(n,b,loops)=>!/roll|motor|hum|buzz/i.test(n)&&(/^m_|^mu?s?_|music|song|theme|attract/i.test(n)||b.duration>=15||(loops<0&&b.duration>=5));
 function tablePlay(name,loops,vol,pan,rnd,pitch,useEx,restart){
-  const n=String(name).toLowerCase();if(!TABLE.ownSnd||!tsndFile(n))return false;
+  const n=String(name).toLowerCase();if(!tsndFile(n)||!TABLE.ownSnd&&!(TABLE.J.mine||[]).includes(n))return false;
   SND.init();const ac=SND.ac;if(!ac||!PREF.sound)return true;
   const b=TSND.buf.get(n);if(!b){const t0=performance.now();TSND.want.set(n,t0);tsndLoad(n).then(bb=>{if(bb&&TSND.want.get(n)===t0&&(loops<0||performance.now()-t0<250))tablePlay(n,loops,vol,pan,rnd,pitch,useEx,restart)});return true}
   let set=TSND.inst.get(n);if(!set)TSND.inst.set(n,set=new Set());
@@ -313,7 +313,7 @@ function tableMusic(file,vol){const M=TABLE.J&&TABLE.J.music,p=String(file).spli
 function tableMusicStop(){TSND.musTok=(TSND.musTok||0)+1;const m=TSND.mus;TSND.mus=null;if(m)try{m.src.stop()}catch(e){}}
 function tableStop(name){TSND.want.delete(String(name).toLowerCase());const set=TSND.inst.get(String(name).toLowerCase());if(set)for(const i of set)try{i.src.stop()}catch(e){}}
 function tableSoundsStop(){TSND.want.clear();tableMusicStop();for(const set of TSND.inst.values())for(const i of set)try{i.src.stop()}catch(e){}TSND.inst.clear()}
-function vpSound(name,loops){if(/^syn_/i.test(name)){const b=SCR.active;SND.play(String(name).slice(4).toLowerCase(),b?[b.x,b.y,0]:[W/2,L/2,0],0.9);return}if(loops===-1||/rolling|ballroll|fx_ballrolling|ramploop|motor/i.test(name))return;for(const [re,k] of SNDMAP)if(re.test(name)){SND.play(k,[TABLE.J?TABLE.J.W/2:0.26,0.2,0.02],0.8);return}}
+function vpSound(name,loops){if(/^syn_/i.test(name)){const b=SCR.active;SND.play(String(name).slice(4).toLowerCase(),b?[b.x,b.y,0]:[W/2,L/2,0],0.9,true);return}/* asked for by name (the table editor's rules): also in a table with sounds of its own */if(loops===-1||/rolling|ballroll|fx_ballrolling|ramploop|motor/i.test(name))return;for(const [re,k] of SNDMAP)if(re.test(name)){SND.play(k,[TABLE.J?TABLE.J.W/2:0.26,0.2,0.02],0.8);return}}
 function scriptCall(name,args,self){
   const f=SCR.P&&SCR.P[name];if(!f)return false;
   try{f.apply(self,args||[])}catch(e){const k=name+': '+e.message;const n=(SCR.errs.get(k)||0)+1;SCR.errs.set(k,n);if(n===1)console.log('script error in '+name+': '+e.message)}

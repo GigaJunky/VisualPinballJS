@@ -33,7 +33,7 @@ function frame(now){
   if(XR.session)return;
   requestAnimationFrame(frame);
   const gap=lastT?now-lastT:16,dt=lastT?Math.min(0.05,gap/1000):0.016;lastT=now;
-  if(LOAD.on){loadPad();return}fpsTick(gap);const w0=performance.now();step(dt);S2.draw(w0);renderDesk();const work=performance.now()-w0;
+  if(LOAD.on){loadPad();return}if(LOOKP&&LOOK3.hold)return;fpsTick(gap);const w0=performance.now();step(dt);S2.draw(w0);renderDesk();const work=performance.now()-w0;
   autoQuality(gap);
   PERF.n++;PERF.work=PERF.work*0.98+work*0.02;if(gap>50&&!document.hidden){PERF.slow++;PERF.worst=Math.max(PERF.worst,gap);PERF.last.push(new Date().toTimeString().slice(0,8)+' '+Math.round(gap)+' ms (this frame\'s work '+work.toFixed(1)+' ms)');if(PERF.last.length>12)PERF.last.shift()}
   if(SHOT.want){SHOT.want=false;cv.toBlob(b=>{if(!b)return;const a=document.createElement('a'),d=new Date(),p=n=>String(n).padStart(2,'0');

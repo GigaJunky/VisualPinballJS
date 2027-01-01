@@ -39,10 +39,7 @@ function buildMeshes(){
     const top=ccw(offsetTri(s,0.011));g.prism(top,0.045,0.049,[1,0.4,0.8],MAT.gloss,[1,0.45,0.82],MAT.gloss,false,lid);
   });
   // bumpers (static parts)
-  BUMPERS.forEach((b,i)=>{g.cyl(b.x,b.y,0,0.006,0.031,28,C.black,MAT.plastic,true);g.cyl(b.x,b.y,0.006,0.012,0.0275,28,[0.9,0.2,0.3],MAT.plastic,true);
-    g.cyl(b.x,b.y,0.012,0.041,0.017,24,C.white,MAT.plastic,true);
-    g.cyl(b.x,b.y,0.041,0.054,0.0305,28,[1,0.38,0.08],MAT.gloss,true,[1,0.6,0.25],MAT.gloss,LAMP.bump+i,LAMP.bump+i);
-    g.cyl(b.x,b.y,0.054,0.056,0.022,24,[0.9,0.85,0.8],MAT.plastic,true,[0.95,0.75,0.5],MAT.plastic,LAMP.bump+i,LAMP.bump+i)});
+  BUMPERS.forEach((b,i)=>g.jet(b.x,b.y,0,BUMP_R,0.052,{base:C.white,skirt:[0.9,0.2,0.3],cap:[1,0.38,0.08]},LAMP.bump+i));
   // target bank
   g.prism(ccw(BANK),0,0.036,C.purple,MAT.paint,[0.25,0.12,0.38],MAT.paint);
   g.wall(BANK[1][0],BANK[1][1],BANK[2][0],BANK[2][1],0.003,0,0.037,C.chrome,MAT.chrome);
@@ -143,7 +140,7 @@ function madeDmd(t){if(t-MD.t<0.04&&t>=MD.t)return;const dt=Math.min(0.1,Math.ma
   dmdKey='';gl.bindTexture(gl.TEXTURE_2D,TX.dmd);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,dmdCv);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false)}
 function dmdUpdate(t){
   if(LOAD.on){G.msg={text:'LOADING',sub:LOAD.pct>=0?LOAD.pct+' %':'PLEASE WAIT',until:G.t+1}}
-  else if(TABLE.gen&&SCR.on){madeDmd(performance.now()/1000);return}
+  else if(TABLE.gen&&SCR.on){madeDmd(performance.now()/1000);const h=$('hud'),d=SCR.display?SCR.display():0;if(h&&!XR.session){const t=d?String(d.a)+(d.b?'   '+d.b:''):TABLE.name;if(h.textContent!==t)h.textContent=t}return}
   if(!LOAD.on&&SCR.flexDraw)SCR.flexDraw();
   let a,b='';
   let sb=false;if(SCR.on&&!G.msg){const d=SCR.display?SCR.display():{a:TABLE.name,b:''};a=String(d.a).slice(0,22);b=String(d.b||'').slice(0,30);sb=!!d.big}

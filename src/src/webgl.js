@@ -239,6 +239,14 @@ class Geo{
     if(top)this.prism(pts,z0,z1,c,m,ct,mt,true,lid,lidTop);
     else{const n=seg;for(let i=0;i<n;i++){const p=pts[i],q=pts[(i+1)%n],n0=V3.norm([p[0]-cx,p[1]-cy,0]),n1=V3.norm([q[0]-cx,q[1]-cy,0]);
       const a=this.V([p[0],p[1],z0],n0,c,null,m,lid),b=this.V([q[0],q[1],z0],n1,c,null,m,lid),d=this.V([q[0],q[1],z1],n1,c,null,m,lid),e=this.V([p[0],p[1],z1],n0,c,null,m,lid);this.T(a,b,d);this.T(a,d,e)}}}
+  // a bumper in the shape and sizes of Visual Pinball's: a skirt disc, a stem, a metal ring and a wide cut cap. r its radius, H its height, o its colors (left out: that part isn't shown), lid its lamp
+  jet(x,y,z,r,H,o,lid){const g=this,at=(q,a,h)=>[x+Math.cos(a)*q*r,y+Math.sin(a)*q*r,z+h*H],T=Math.PI*2,tri=(a,b,c,C,m)=>{let n=V3.norm(V3.cross(V3.sub(b,a),V3.sub(c,a)));const s=[a,b,c].map(p=>g.V(p,n,C,null,m,lid));g.T(s[0],s[1],s[2])};
+    if(o.skirt){g.cyl(x,y,z,z+0.075*H,r*1.16,32,o.skirt,MAT.plastic,true);g.cyl(x,y,z+0.075*H,z+0.11*H,r*0.86,28,o.skirt,MAT.plastic,true)}
+    if(o.base){g.cyl(x,y,z,z+0.012*H,r*1.24,32,o.base,MAT.plastic,true);g.cyl(x,y,z+0.02*H,z+0.72*H,r*0.36,20,o.base,MAT.plastic,true);for(let i=0;i<6;i++){const a=(i+0.5)/6*T;g.cyl(x+Math.cos(a)*r*0.6,y+Math.sin(a)*r*0.6,z+0.02*H,z+0.72*H,r*0.085,8,o.base,MAT.plastic,false)}}
+    if(o.ring){g.cyl(x,y,z+0.54*H,z+0.6*H,r*1.22,32,o.ring,MAT.chrome,false);g.ring(x,y,z+0.6*H,r*0.8,r*1.22,32,o.ring,MAT.chrome)}
+    if(o.cap){const c=o.cap,n=32,m=MAT.gloss;for(let i=0;i<n;i++){const a=i/n*T,b=(i+1)/n*T;g.quad(at(1.6,a,0.68),at(1.6,b,0.68),at(1.61,b,0.735),at(1.61,a,0.735),c,m,null,lid)}
+      for(let i=0;i<16;i++){const a=i/16*T,b=(i+1)/16*T,w=(a+b)/2,f=k=>k%2?[1.2,0.915]:[1.12,0.895],p=at(f(i)[0],a,f(i)[1]),q=at(f(i+1)[0],b,f(i+1)[1]),A=at(1.61,a,0.735),B=at(1.61,b,0.735),M=at(1.61,w,0.735);tri(A,M,p,c,m);tri(M,B,q,c,m);tri(M,q,p,c,m);
+        const s=at(0.96,a,0.957),t=at(0.96,b,0.957);tri(p,q,t,c,m);tri(p,t,s,c,m);tri(s,t,at(0.92,b,1),c,m);tri(s,at(0.92,b,1),at(0.92,a,1),c,m);const C=c.map(v=>Math.min(1,v*0.82+0.06));tri(at(0.92,a,1),at(0.92,b,1),at(0,0,1.015),i%2?C:c,m)}}}
   ring(cx,cy,z,r0,r1,seg,c,m){for(let i=0;i<seg;i++){const a=i/seg*Math.PI*2,b=(i+1)/seg*Math.PI*2;
     this.quad([cx+Math.cos(a)*r0,cy+Math.sin(a)*r0,z],[cx+Math.cos(a)*r1,cy+Math.sin(a)*r1,z],[cx+Math.cos(b)*r1,cy+Math.sin(b)*r1,z],[cx+Math.cos(b)*r0,cy+Math.sin(b)*r0,z],c,m)}}
   sphere(r,seg,c,m){const s=this.mark;for(let j=0;j<=seg;j++){const v=j/seg*Math.PI;for(let i=0;i<=seg*2;i++){const u=i/(seg*2)*Math.PI*2;

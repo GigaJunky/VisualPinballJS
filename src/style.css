@@ -7,7 +7,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none
 #bar button[hidden]{display:none}
 #bar.closed:not(.peek)>*:not(#bMenu){display:none}
 #bar{transition:opacity .3s}body.playing #bar:not(.peek){opacity:0;pointer-events:none}
-body.nocur,body.nocur *{cursor:none!important}
+body.nocur:not(.look3),body.nocur:not(.look3) *{cursor:none!important}
 /* the menu button never moves: it was the last one of a wrapped menu, and another button came to lie where it had been */
 #bar:not(.closed),#bar.peek{padding-right:46px;min-height:36px}#bMenu{position:absolute;right:0;top:0;font-size:17px!important;padding:6px 10px!important}#bar.closed:not(.peek){min-width:40px;min-height:36px}
 #barVer,#menuVer{align-self:center;font:600 14px system-ui,sans-serif;color:#b9a8f0;background:rgba(20,16,40,.6);border-radius:8px;padding:7px 9px}
@@ -88,3 +88,5 @@ body.bytouch #bar:not(.closed) #menuVer{grid-column:1/-1;order:3;justify-self:ce
 #loadX{display:block;margin:22px auto 0;min-width:130px;min-height:44px;padding:8px 22px;background:#2a2350;color:#fff;border:1px solid #6a5a9a;border-radius:9px;font:600 16px system-ui,sans-serif;cursor:pointer}#loadX:hover{background:#46388a}#loadX:disabled{opacity:.45;cursor:default}
 
 #gfx{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:80;box-sizing:border-box;width:min(560px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;background:rgba(14,10,30,.98);border:1px solid #9a86e0;border-radius:12px;padding:20px 24px;font:18px/1.5 system-ui,sans-serif;color:#eee}#gfx>b{font-size:22px;color:#ffcf8a}#gfx p{margin:8px 0}#gfx ul{margin:8px 0 18px;padding-left:24px}#gfx li{margin:8px 0}#gfx .bt{display:flex;gap:10px;flex-wrap:wrap}#gfx button{min-height:44px;background:#2a2350;color:#eee;border:1px solid #6a5a9a;border-radius:8px;padding:9px 18px;font:600 17px system-ui,sans-serif;cursor:pointer}#gfx button:hover,#gfx button:focus-visible{background:#46388a}
+/* the editor's 3D window */
+body.look3>:not(#gl):not(#lk3):not(#gfx){display:none!important}#lk3{position:fixed;inset:0;width:100%;height:100%;z-index:5;touch-action:none;cursor:default}#lk3:active{cursor:grabbing}

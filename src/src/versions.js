@@ -4,7 +4,7 @@ const verKept=()=>{try{return JSON.parse(localStorage.getItem('vpjs-versions')||
 const verKeep=(zip,n)=>{const o=verKept();o[zip]=n;try{localStorage.setItem('vpjs-versions',JSON.stringify(o))}catch(_){}};
 // the version number in a file's name: "Diablo v1.0.3-DOF" 1.0.3, "PF081" 81; null without one
 // or in its folder's when the file's has none like 1.2: "(1.1)[source]/The Last of Us (TBA 2018)"
-function verNum(n){const f=n.split('/').pop().replace(/\.vp[xt]$/i,''),D=/\d+(?:\.\d+)+[a-z]?(?![a-z0-9])/i,d=!D.test(f)&&D.exec(n.split('/').slice(-2,-1)[0]||''),m=d?[d[0]]:f.match(/\d+(?:\.\d+)*[a-z]?(?![a-z0-9])/gi);return m?m[m.length-1].toLowerCase().split('.').map(p=>[parseInt(p,10),p.replace(/^\d+/,'')]):null}
+function verNum(n){const f=n.split('/').pop().replace(/\.vp(?:[xt]|js)$/i,''),D=/\d+(?:\.\d+)+[a-z]?(?![a-z0-9])/i,d=!D.test(f)&&D.exec(n.split('/').slice(-2,-1)[0]||''),m=d?[d[0]]:f.match(/\d+(?:\.\d+)*[a-z]?(?![a-z0-9])/gi);return m?m[m.length-1].toLowerCase().split('.').map(p=>[parseInt(p,10),p.replace(/^\d+/,'')]):null}
 function verCmp(a,b){for(let i=0;i<Math.max(a.length,b.length);i++){const p=a[i]||[0,''],q=b[i]||[0,''];if(p[0]!==q[0])return p[0]-q[0];if(p[1]!==q[1])return p[1]<q[1]?-1:1}return 0}
 const verFit=(zip,x)=>{const zn=zip.toLowerCase();let m=0;for(const p of x.split('/').slice(0,-1).filter(Boolean))if(zn.includes(p.toLowerCase()))m=Math.max(m,p.length);return m};
 // the one to take without asking: its folder matches the zip's name, then the highest version number when all of them have one, then the last by name
@@ -21,13 +21,13 @@ async function verPick(zip,list){const L=list.map(v=>v.n);VER.zip=zip;VER.best=v
   VER.now=n||VER.best;return VER.now}
 // a zip on the server that was converted before: which of its tables is wanted. {nm,isize} or null when it holds only one
 async function verServer(t){VER.list=[];VER.zip='';VER.z=null;VER.url=t.u;if(!/\.zip$/i.test(t.n))return null;let l=verHeld()[t.n];
-  if(!l)try{const f=await lazyFile(t.u),z=await ZIP.open(f),L=z.names().filter(n=>/\.vp[xt]$/i.test(n)&&!/(^|\/)__MACOSX\//.test(n));VER.z=z;l=L.length>1?verList(z,L):1;verHold(t.n,l)}catch(_){return null}
+  if(!l)try{const f=await lazyFile(t.u),z=await ZIP.open(f),L=z.names().filter(n=>/\.vp(?:[xt]|js)$/i.test(n)&&!/(^|\/)__MACOSX\//.test(n));VER.z=z;l=L.length>1?verList(z,L):1;verHold(t.n,l)}catch(_){return null}
   if(!Array.isArray(l))return null;const n=await verPick(t.n,l),v=l.find(v=>v.n===n);return {nm:n.split('/').pop(),isize:v.size}}
 function verAsk(change){return new Promise(done=>{const E=$('verp'),B=$('vpL'),L=[...VER.list].sort((a,b)=>{const p=verNum(a.n),q=verNum(b.n);return (b.n===VER.best)-(a.n===VER.best)||(p&&q?verCmp(q,p):0)||(a.n<b.n?-1:1)}),names=L.map(v=>v.n.split('/').pop()),twins=new Set(names).size<names.length,dates=new Set(L.map(v=>v.date)).size>1;
   if(VER.done)VER.done(null);optsShow(false);$('tlist').hidden=true;VER.was=!!G.paused;G.paused=true;if(SND.out)SND.out.gain.value=0;
   VER.done=r=>{VER.done=null;E.hidden=true;G.paused=VER.was;if(SND.out)SND.out.gain.value=PREF.sound?0.9:0;if(document.activeElement&&E.contains(document.activeElement))document.activeElement.blur();done(r)};
   $('vpT').textContent='This zip holds '+L.length+' tables';$('vpN').textContent='Which one do you want to play? It is remembered; you can change it in Options, Table version.';B.textContent='';
-  L.forEach((v,i)=>{const b=document.createElement('button'),t=document.createElement('strong'),s=document.createElement('small'),dir=v.n.split('/').slice(-2,-1)[0]||'';t.textContent=names[i].replace(/\.vp[xt]$/i,'');
+  L.forEach((v,i)=>{const b=document.createElement('button'),t=document.createElement('strong'),s=document.createElement('small'),dir=v.n.split('/').slice(-2,-1)[0]||'';t.textContent=names[i].replace(/\.vp(?:[xt]|js)$/i,'');
     s.textContent=[v.n===VER.best?'suggested':'',change&&v.n===VER.now?'open now':'',dates?v.date:'',v.size?Math.max(1,Math.round(v.size/1e6))+' MB':''].filter(Boolean).join(' · ')+(twins&&dir?' · folder '+dir:'');const w=document.createElement('small');w.className='chg';w.hidden=true;b.append(t,s,w);if(v.n===VER.best)b.className='best';b.onclick=()=>VER.done&&VER.done(v.n);B.append(b)});
   $('vpW').hidden=false;$('vpW').disabled=false;$('vpW').textContent='What changed?';$('vpW').onclick=()=>verDiff(L,[...B.children].map(b=>b.lastChild));$('vpX').textContent=change?'Cancel':'Open the suggested one, ask me again next time';$('vpX').onclick=()=>VER.done&&VER.done(null);E.hidden=false;B.scrollTop=0;B.firstChild.focus()})}
 // What changed?: each version against the one before it, from the author's own notes, the remarks at the top of its script, and by comparing scripts and parts
@@ -42,7 +42,7 @@ async function verDiff(L,out){const W=$('vpW'),my=VER.done,on=()=>VER.done===my&
     let neu=had?d.filter(x=>!had.has(x.toLowerCase())):[];if(!neu.length&&b){const hs=new Set(lines(b.script));neu=sA.slice(0,250).filter(x=>/^'/.test(x)&&!hs.has(x)&&/[a-z]{3}/i.test(x)).map(x=>x.replace(/^'+\s*/,''))}
     if(neu.length){out.push(...neu.slice(0,9).map(x=>x.length>170?x.slice(0,167)+'...':x));if(neu.length>9)out.push('... and '+(neu.length-9)+' more lines')}
     if(b){const hs=new Set(lines(b.script)),as=new Set(sA),pa=new Set(a.parts),pb=new Set(b.parts),n=sA.filter(x=>!hs.has(x)).length,m=lines(b.script).filter(x=>!as.has(x)).length,add=[...pa].filter(x=>!pb.has(x)).length,del=[...pb].filter(x=>!pa.has(x)).length,q=(k,w)=>k+' '+w+(k===1?'':'s');
-      out.push('Compared with '+than.split('/').pop().replace(/\.vp[xt]$/i,'')+': '+(n||m?'script '+q(n,'line')+' new, '+m+' gone':'same script')+'; '+(add||del?'parts '+add+' new, '+del+' gone':'same parts')+'.')}
+      out.push('Compared with '+than.split('/').pop().replace(/\.vp(?:[xt]|js)$/i,'')+': '+(n||m?'script '+q(n,'line')+' new, '+m+' gone':'same script')+'; '+(add||del?'parts '+add+' new, '+del+' gone':'same parts')+'.')}
     else if(d.length)out.push('The oldest here.');
     return out.join('\n')}}
 // Options, Table version

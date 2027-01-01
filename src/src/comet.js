@@ -36,7 +36,7 @@ const game={
       case 'exit':if(b.vy>0)gateKick=1;if(b.vy>0&&G.inLane){G.inLane=false;gateKick=1;if(G.saveArmed&&G.mode==='play'){G.save=10;G.saveArmed=false}}break;
     }
   },
-  bumper(i){if(TABLE.vpx){const b=TABLE.bumpers[i];SND.play('bumper',[b.x,b.y,0.03],1);addScore(100);return}SND.play('bumper',[BUMPERS[i].x,BUMPERS[i].y,0.03],1);G.flash[LAMP.bump+i]=1;bumpAnim[i]=1;G.skill=-1;addScore(G.bx>=3?500:100)},
+  bumper(i){if(TABLE.vpx){const b=TABLE.bumpers[i];b.hitT=performance.now();SND.play('bumper',[b.x,b.y,0.03],1);addScore(100);return}SND.play('bumper',[BUMPERS[i].x,BUMPERS[i].y,0.03],1);G.flash[LAMP.bump+i]=1;bumpAnim[i]=1;G.skill=-1;addScore(G.bx>=3?500:100)},
   sling(i){const s=i?SLING_R:SLING_L;SND.play('sling',[s[2][0],s[2][1],0.02],1);G.flash[i?LAMP.slR:LAMP.slL]=1;slingAnim[i]=1;addScore(10);
     haptic(i?'right':'left',0.4,20)},
   target(i,sp){if(TABLE.vpx){SND.play('target',[0.26,0.5,0.02],Math.min(1,sp));addScore(100);return}SND.play('target',[TARGETS[i].c[0],TARGETS[i].c[1],0.02],Math.min(1,sp));tgAnim[i]=1;

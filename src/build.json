@@ -11,6 +11,7 @@
   "meshes.js",
   "view.js",
   "holiday.js",
+  "synth.js",
   "sound.js",
   "ac3.js",
   "movies.js",
@@ -24,6 +25,9 @@
   "testmode.js",
   "stuck.js",
   "vr.js",
+  "zip.js",
+  "table-file.js",
+  "table-zip.js",
   "packs.js",
   "vbscript.js",
   "scripting.js",
@@ -37,6 +41,7 @@
   "versions.js",
   "central.js",
   "report.js",
+  "look3d.js",
   "main.js"
  ],
  "converter": [
@@ -45,6 +50,7 @@
   "vpx-geometry.js",
   "vpx-convert.js",
   "table-maker.js",
+  "table-file.js",
   "converter-main.js"
  ]
 }

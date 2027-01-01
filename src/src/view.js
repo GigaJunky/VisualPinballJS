@@ -5,7 +5,7 @@ const QUAL={high:{scale:1,fov:0.5,gmin:0.01,shadows:1,glass:1,glow:1,dpr:2},medi
 // auto, for headsets: goes down and up these steps while playing (xrAuto)
 const QSTEP=[{scale:1,fov:0.6,glass:1,glow:1},{scale:0.85,fov:0.8,glass:1,glow:1},{scale:0.75,fov:1,glass:0,glow:0},{scale:0.65,fov:1,glass:0,glow:0},{scale:0.55,fov:1,glass:0,glow:0}];Object.assign(QUAL.auto,QSTEP[1]);
 const PREF=Object.assign({quality:/OculusBrowser|Quest|Pico/i.test(navigator.userAgent)?'medium':'high',view:0,sound:true,height:0,seat:'auto'},JSON.parse(localStorage.getItem('pinjs-prefs')||'{}'));
-const savePref=()=>{try{localStorage.setItem('pinjs-prefs',JSON.stringify(PREF))}catch(_){}};
+const savePref=()=>{if(LOOKP)return;try{localStorage.setItem('pinjs-prefs',JSON.stringify(PREF))}catch(_){}};
 if(!PREF.hFix){PREF.hFix=1;if(!(Math.abs(PREF.height)<0.25))PREF.height=0;savePref()}  /* until 0.9.190 moving the machine in AR also changed VR's table height */
 const STATIC_L=[[0.04,0.62,0.11],[0.48,0.62,0.11],[0.24,0.14,0.13],[0.26,0.98,0.16]];
 const STATIC_C=[[1.0,0.84,0.66],[1.0,0.84,0.66],[0.75,0.82,1.0],[1.0,0.86,0.7]];
@@ -35,8 +35,11 @@ let RF=0;  /* counts the pictures: what both eyes share is worked out once */
 function bumpLamps(){if(!TABLE.bmp)TABLE.bmp=(TABLE.bumpers||[]).map(b=>{const k=(b.name||'').toLowerCase();return {k,m:(TABLE.J.objects||[]).find(o=>o.type==='Bumper'&&(o.name||'').toLowerCase()===k)||{}}});const now=performance.now();
   for(let i=0;i<TABLE.bmp.length&&i<32;i++){const {k,m}=TABLE.bmp[i],o=SCR.on&&SCR.objs&&SCR.objs.get(k),st=Number(o?o.state:m.state)||0,p=String(o?o.blinkpattern:m.blink||'10')||'10',t=Math.max(40,Number(o?o.blinkinterval:m.blinkInterval)||125);
     const on=TEST.on&&TEST.all!==null&&TEST.all!==undefined?(TEST.all===2?Math.floor(now/300)%2:TEST.all?1:0):st===1?1:st===2?(p[Math.floor(now/t)%p.length]==='1'?1:0):0;lamp[i]+=(on-lamp[i])*0.35}}
+// other tables: the cap shines with the light that lies under it, and flashes three times when a ball hits it
+function capLamps(){const now=performance.now(),B=TABLE.bumpers,S=SCR.lights||[];if(TABLE.capL===undefined||TABLE.capS!==S.length){TABLE.capS=S.length;TABLE.capL=B.map(b=>S.filter(L=>Math.hypot(L.x-b.x,L.y-b.y)<0.02))}
+  for(let i=0;i<B.length&&i<32;i++){const t=now-(B[i].hitT||-1e9);let on=0;for(const L of TABLE.capL[i])on=Math.max(on,Math.min(1,L.cur||0));const q=t<420?(Math.floor(t/70)%2?0.35:2.1):0.75+0.45*on;lamp[i]+=(q-lamp[i])*(t<420?0.7:0.3)}}
 function renderLamps(){RF++;holTick();stkTick();pupTick();b2sTick();if(TABLE.lit)lightSheets();
-  if(TABLE.vpx){if(TABLE.old)bumpLamps();renderVpxLights();return}
+  if(TABLE.vpx){if(TABLE.old)bumpLamps();else if((TABLE.bumpers||[]).length)capLamps();renderVpxLights();return}
   gl.bindFramebuffer(gl.FRAMEBUFFER,lampFB);gl.viewport(0,0,LAMP_W,LAMP_H);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);
   gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
   gl.useProgram(LP.p);gl.uniform1fv(LP.u.uLamp,lamp);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,TX.lit);gl.uniform1i(LP.u.uLit,0);
@@ -89,7 +92,7 @@ const IDM=M4.I();
 function puckM(b,bz,cam,k,fw){const c=[b.x,b.y,R+bz(b)],f=[cam[0]-c[0],cam[1]-c[1],cam[2]-c[2]],l=Math.hypot(...f)||1;for(let i=0;i<3;i++){f[i]/=l;c[i]+=f[i]*fw}
   const n=Math.hypot(f[2],f[0])||1,r=[f[2]/n,0,-f[0]/n],u=[f[1]*r[2]-f[2]*r[1],f[2]*r[0]-f[0]*r[2],f[0]*r[1]-f[1]*r[0]],s=R*k;return [r[0]*s,r[1]*s,r[2]*s,0,u[0]*s,u[1]*s,u[2]*s,0,f[0],f[1],f[2],0,c[0],c[1],c[2],1]}
 const OPT=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('vpjs-opt')||'{}')}catch(_){}o=Object.assign({clear:'auto',xray:'auto',dmd:'left',tilt:'slight'},o);if(o.clear===true)o.clear='clear';if(o.clear===false)o.clear='solid';if(o.xray===true)o.xray='auto';if(o.xray===false)o.xray='off';if(!o.core2){o.core2=1;if(o.core==='shared')delete o.core}/* 'shared' was chosen for a comparison with 0.9.300; auto is right since 0.9.301 */return o})();
-function optSave(){try{localStorage.setItem('vpjs-opt',JSON.stringify(OPT))}catch(_){}}
+function optSave(){if(LOOKP)return;try{localStorage.setItem('vpjs-opt',JSON.stringify(OPT))}catch(_){}}
 function drawDmd(m,M){const me=m||MESH.dmd,mo=m?M:TLi;if(TABLE.gen&&SCR.on){gl.uniform3f(U.uDG,128,32,1);draw(me,5,mo,{tex:TX.dmd,tint:[1,1,1]});return}const F=SCR.FLX&&SCR.FLX.on&&SCR.on?SCR.FLX:null,gray=F&&!F.rgb&&(F.vpm||!(Number(SCR.flex.rendermode)>=2)),c=F?(F.vpm?0x2058ff:Number(SCR.flex.color)|0):0;gl.uniform3f(U.uDG,F?F.cv.width:128,F?F.cv.height:32,F?(gray?2:1):0);draw(me,5,mo,{tex:F?F.tex:TX.dmd,tint:gray?[(c&255)/255,((c>>8)&255)/255,((c>>16)&255)/255]:[1,1,1]})}
 // the baked lamp glows that shine now (Twilight Zone has 1237, a few hundred of them lit): found once a picture, for both eyes, and kept by texture. The way they are blended gives the same picture in any order
 function glowJoin(A){A=A.filter(d=>d.mesh.c);if(!A.length)return;let nv=0,ni=0;for(const d of A){nv+=d.mesh.c.length/5;ni+=d.mesh.ix.length}
@@ -423,7 +426,7 @@ function vpView(asp){const c=vpCam()||{m:0,inc:47,fov:45,x:0,y:0,z:-250,sx:1,sy:
     A-=c.z;B+=c.y;e=[w/2-c.x,A*d[1]+B*u[1],A*d[2]+B*u[2]];const q=e[2]/Math.max(0.05,Math.cos(a));g=e.map((v,i)=>v+d[i]*q)}
   const T=p=>M4.pt(TL,p.map(v=>v*K)),pr=M4.persp(2*Math.atan(t),asp,0.02,40);if(c.m!==1){pr[0]*=c.sx;pr[5]*=c.sy}
   return {eye:T(e),tgt:T(g),up:M4.dir(TL,c.m!==1&&c.inc<25?[0,1,0]:[0,0,1]),proj:pr}}
-function deskCamera(asp){trkTick();
+function deskCamera(asp){if(LOOKP)return look3Cam(asp);trkTick();
   const v=PREF.view%VIEWS.length;let eye,tgt,up=[0,1,0],fov=50*Math.PI/180;if(v===1&&asp<0.9)return phoneCamera(asp);
   const T=p=>M4.pt(TL,[p[0]*W/0.52,p[1]*L/1.08,p[2]]);let own=null;
   if(v===0){eye=[0,1.52,0.44];tgt=T([0.26,0.48,0])}

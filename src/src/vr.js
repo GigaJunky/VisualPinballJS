@@ -329,7 +329,7 @@ function menuGo(p){if(MENU.page==='tables')PREF.menuOff=Math.round(MENU.off);if(
   if(p==='test'){if(!TABLE.vpx){MENU.page='main';toast('Test mode is for Visual Pinball tables');return}TEST.on=true}savePref()}
 const mbTxt=n=>(n/1048576).toFixed(n<1e7?1:0)+' MB';
 function menuTables(){const by=MENU.tf?statByFile():{},ok=t=>MENU.tf==='fav'?FAV.has(t.n):MENU.tf==='new'?!isPlayed(by[t.n]):MENU.tf==='ok'?(by[t.n]||{}).play==='Plays':true,own=MENU.tf?[]:[{n:'JS Storm Lab',lab:1,now:!!(TABLE.gen&&TABLE.gen.lab)},{n:'New random table',rnd:1,now:!!(TABLE.gen&&!TABLE.gen.lab)}];
-  return own.concat((tlAll()||[]).filter(ok).map(t=>({n:(FAV.has(t.n)?'★ ':'')+t.n.replace(/\.(zip|vp[xt])$/i,''),t,now:!!TABLE.ready&&!TABLE.gen&&menuFile()===t.n})))}
+  return own.concat((tlAll()||[]).filter(ok).map(t=>({n:(FAV.has(t.n)?'★ ':'')+t.n.replace(/\.(zip|vp(?:[xt]|js))$/i,''),t,now:!!TABLE.ready&&!TABLE.gen&&menuFile()===t.n})))}
 const menuFile=()=>{const F=TABLE.J&&TABLE.J.from;return F?F.download||F.file||'':''};
 // what is known about a table in the list: its own numbers when it was opened here before, else what its file name says
 function menuFacts(q){if(q.lab)return ['The built-in show table: a mad scientist\'s lab with its own rules, art and music.'];if(q.rnd)return ['Makes a new table with its own art, name and rules.'];

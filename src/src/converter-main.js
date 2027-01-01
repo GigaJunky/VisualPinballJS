@@ -23,7 +23,7 @@ onmessage=async e=>{
   try{
     postMessage({progress:0.02,stage:'reading'});
     const made=/^JSGEN\n([^\n]{1,40})/.exec(new TextDecoder().decode(new Uint8Array(buf,0,Math.min(60,buf.byteLength))));
-    const T=made?await GEN.make(made[1]):await VPX.read(buf,()=>{});buf=e.data.buf=null;
+    let T=made?await GEN.make(made[1]):VTAB.is(buf)?VTAB.read(buf):await VPX.read(buf,()=>{});const lost=[];if(extra&&extra.mod){const M=VTAB.read(extra.mod),nm=(M.info||{}).TableName||extra.modName||'';T=VMOD.apply(T,M,lost);T.$mod={name:nm,by:(M.info||{}).AuthorName||'',of:(T.info||{}).TableName||M.base.name||'',miss:lost.slice(0,40)};if(nm)T.info={...T.info,TableName:nm};extra={...extra};delete extra.mod}if(T.ed){const locked=T.script&&/[\x00-\x08\x0e-\x1f]{2}/.test(T.script.slice(0,4000));if(!locked){T.script=VMOD.ruled(T);const tm=VMOD.timers(T);if(tm.length)T.items=T.items.concat(tm)}}buf=e.data.buf=null;
     postMessage({progress:0.1,stage:'building'});
     const r=await convert(T,name,{img:0,script:true,vbs:false,key:'game'},p=>postMessage({progress:0.1+p*0.85,stage:p<0.5?'building':'pictures'}),extra||{});
     const files=r.files.map(f=>({name:f.name,data:f.data instanceof Uint8Array?f.data:new Uint8Array(f.data)}));

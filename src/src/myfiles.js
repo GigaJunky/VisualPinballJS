@@ -12,7 +12,7 @@ MYF.ready=(async()=>{await 0;try{MYF.files=(await toolDB('readonly',st=>st.get('
 const mySave=(k,v)=>toolDB('readwrite',st=>v?st.put(v,k):st.delete(k)).catch(e=>console.log('could not remember the '+(k==='myfiles'?'file':'folder')+': '+e.message));
 async function myKeep(h){MYF.files[h.name]=h;await mySave('myfiles',MYF.files)}
 async function myForget(n){if(!MYF.files[n])return;delete MYF.files[n];await mySave('myfiles',MYF.files)}
-const TABFILE=/\.(vpx|vpt|zip)$/i;
+const TABFILE=/\.(vpx|vpt|vpjs|zip)$/i;
 // what is in the chosen folder: its tables, the ones in folders of their own (.vpx and .vpt), backglasses, and the machines' ROMs in a roms folder
 const myKind=(n,p)=>{const R=p.length===1&&/^roms$/i.test(p[0]);if(/\.directb2s$/i.test(n))return {b:1};if(!TABFILE.test(n)||/^scripts\.zip$/i.test(n))return null;
   const m=/^([a-z][a-z0-9]{1,9}(?:_[a-z0-9]{1,8})?)\.zip$/i.exec(n);if(m&&(R||(!p.length&&m[1].includes('_')&&VPM.family(m[1]))))return {m:m[1].toLowerCase()};return p.length&&!R&&/\.zip$/i.test(n)?null:{t:1,rom:R}};

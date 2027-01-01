@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VisualPinballJS – Table editor</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23241b45'/%3E%3Cpath d='M6 24 20 10l4 4L10 28H6z' fill='%23ffb347'/%3E%3Ccircle cx='24' cy='8' r='4' fill='%23dfe6ee'/%3E%3C/svg%3E">
+<style>/*STYLE*/</style></head>
+<body>
+<!-- VisualPinballJS table editor. Part of VisualPinballJS, AGPL-3.0-or-later. Created by GigaJunky with Claude (Anthropic) -->
+<header id="top">
+ <button id="bNew" class="pri">New / Open…</button><button id="bSave" title="Save (Ctrl+S)">Save</button><button id="bVpx" title="Saves a whole table that Visual Pinball itself can open">Save as .vpx</button>
+ <span class="sep"></span>
+ <button id="bUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button id="bRedo" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button>
+ <span class="sep"></span>
+ <button id="bFit" title="Show the whole table (Home)">Whole table</button>
+ <label class="chk" title="Parts snap to a grid"><input type="checkbox" id="snap" checked> Grid</label>
+ <button id="b3d" aria-pressed="false" title="Shows the table in 3D beside the flat view, and follows your changes">3D</button><button id="bRules" title="Bigger rules: when a set of parts is hit, something is awarded">Rules</button><button id="bPics" title="Look at the playfield and the table's other pictures">Pictures</button><button id="bSnds" title="Listen to the table's sounds, and bring in your own">Sounds</button><button id="bScript">Script</button><button id="bHelp">Help</button>
+ <span id="ttl"></span><button id="bVer" title="The editor's version"></button>
+ <button id="bPlay" title="Try the table in the game (F5)">▶ Play</button>
+</header>
+<main>
+ <aside id="left"><h2>Add a part</h2><div id="pal"></div><h2>Show</h2><div id="lay"></div></aside>
+ <div id="mid"><canvas id="cv" tabindex="0" aria-label="The table from above"></canvas><button id="bTouch" aria-pressed="false" title="Hides lights, pictures and everything else that is only there for its looks">Just what the ball touches</button><div id="pick" hidden><span id="pkT"></span><button id="pkOk" class="pri">Done</button></div><div id="stat"></div><div id="v3" hidden><div id="v3f"></div><div class="hd"><button data-v="player" title="As the player sees it">Player</button><button data-v="low" title="Low, along the table">Low</button><button data-v="top" title="Straight from above">Above</button><button id="v3u" title="Builds the 3D picture again" hidden>Update</button><span id="v3m" role="status"></span></div></div></div>
+ <aside id="right"><div class="tabs"><button id="tProp" aria-selected="true">Settings</button><button id="tList" aria-selected="false">All parts</button></div>
+  <div id="props"></div><div id="plist" hidden><input id="find" type="search" placeholder="Search parts…" aria-label="Search parts"><div id="rows"></div></div></aside>
+</main>
+<div id="dlg" hidden><div class="box"><div class="hd"><b id="dT"></b><button id="dX">Close</button></div><div id="dB"></div></div></div>
+<div id="play" hidden><div class="hd"><button id="pBack" class="pri">◀ Back to editing</button><span id="pMsg"></span></div><div id="pF"></div></div>
+<div id="toast" role="status" hidden></div>
+<input type="file" id="fOpen" accept=".vpx,.vpt,.zip,.vpjs" hidden>
+<input type="file" id="fSnd" accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac" hidden>
+<input type="file" id="fPic" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden>
+<script>/*MAIN*/</script>
+</body></html>

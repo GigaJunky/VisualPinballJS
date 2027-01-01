@@ -1,6 +1,10 @@
 'use strict';
 const SITE='https://gigajunky.github.io/ai';  /* the page where the latest version is posted; the help shows it when it is filled in */
-const VERSION='1.3.0';
+// EDITP: this page is the Play window of the table editor (VisualPinballJS-Editor.html): it waits for the table from there and keeps nothing
+const EDITP=/[?&]edit\b/.test(location.search)&&parent!==window;
+// LOOKP: it is the editor's 3D window (look3d.js): to look at, not to play
+const LOOKP=EDITP&&/[?&]look\b/.test(location.search);
+const VERSION='1.11.0';
 // may a Tables folder, a Scripts folder or a Scripts.zip lie beside the game? Not when it is opened as a file, nor on its own web site
 const BESIDE=location.protocol!=='file:'&&!/\.github\.io$/i.test(location.hostname);
 const $=id=>document.getElementById(id);
@@ -30,7 +34,7 @@ const BOX={k:'vpjs-box',prev:null,sig:'',
   what(){return (typeof TABLE!=='undefined'&&TABLE&&TABLE.name||'no table')+(LOAD.on?' · opening '+(document.getElementById('loadN')||{}).textContent+': '+LOAD.text+(LOAD.pct>=0?' '+LOAD.pct+'%':''):'')+(typeof XR!=='undefined'?XR.session?' · in '+(XR.ar?'AR':'VR')+', '+XR.frames+' pictures':XR.busy?' · starting AR or VR':'':'')+BOX.mem()},
   /* how full the memory was, in steps of 50 MB, and how many tables this page has opened: to tell a crash from a page that was closed */
   mem(){let t='';try{const m=performance.memory;if(m)t+=' · code memory '+Math.round(m.usedJSHeapSize/52428800)*50+' of '+Math.round(m.jsHeapSizeLimit/1048576)+' MB'}catch(_){}try{const n=new Set((TABLE.draws||[]).map(d=>d.tex).filter(Boolean));let p=0;for(const x of n)p+=(x.$w||0)*(x.$h||0)*4*1.33;t+=' · pictures '+Math.round(p/52428800)*50+' MB'}catch(_){}return t},
-  write(ok){try{const w=BOX.what(),l=LOGR.slice(-25),sig=w+(l[l.length-1]||'')+l.length+!!ok;if(sig===BOX.sig)return;BOX.sig=sig;localStorage.setItem(BOX.k,JSON.stringify({v:VERSION,t:new Date().toTimeString().slice(0,8),ok:!!ok,what:w,log:l}))}catch(_){}},
+  write(ok){if(EDITP)return;/* the editor's windows are closed without a word */try{const w=BOX.what(),l=LOGR.slice(-25),sig=w+(l[l.length-1]||'')+l.length+!!ok;if(sig===BOX.sig)return;BOX.sig=sig;localStorage.setItem(BOX.k,JSON.stringify({v:VERSION,t:new Date().toTimeString().slice(0,8),ok:!!ok,what:w,log:l}))}catch(_){}},
   lines(){const p=BOX.prev;if(!p)return [];return p.ok?['The page before this one (version '+p.v+') was closed or reloaded at '+p.t+': '+p.what]:['The page before this one (version '+p.v+') STOPPED WITHOUT CLOSING, last seen '+p.t+': '+p.what,'  Its last lines:\n  '+p.log.join('\n  ')]}};
 BOX.read();setInterval(()=>BOX.write(),2000);addEventListener('pagehide',()=>BOX.write(true));addEventListener('pageshow',()=>{BOX.sig='';BOX.write()});
 const LOAD={on:false,id:null,stop:false,back:false,ac:null,kill:null,was:null,pb:true};
@@ -41,7 +45,9 @@ function loadBack(){try{localStorage.removeItem('vpjs-opening')}catch(_){}if(LOA
 // the table that is opened again after a reload: the one before, not the canceled one
 function lastBack(prev,name){prev.then(o=>lastDB('readwrite',st=>o&&o.name!==name?st.put(o,'last'):st.delete('last'))).catch(()=>{})}
 // B (circle) on a gamepad cancels too
-function loadPad(){let d=false;try{for(const p of navigator.getGamepads())if(p&&p.connected&&p.buttons[1]&&p.buttons[1].pressed)d=true}catch(_){}if(d&&!LOAD.pb)loadStop('a gamepad');LOAD.pb=d}
+// the controllers there are. A browser can refuse to tell (the game inside the editor, both opened as files): then there are none
+function pads(){try{return navigator.getGamepads?navigator.getGamepads():[]}catch(_){return []}}
+function loadPad(){let d=false;try{for(const p of pads())if(p&&p.connected&&p.buttons[1]&&p.buttons[1].pressed)d=true}catch(_){}if(d&&!LOAD.pb)loadStop('a gamepad');LOAD.pb=d}
 addEventListener('keydown',e=>{if(LOAD.on&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();loadStop('Escape')}},true);
 function loadBegin(name){if(LOAD.on)return;LOAD.on=true;LOAD.stop=LOAD.back=false;LOAD.ac=LOAD.kill=null;LOAD.pb=true;LOAD.was={T:TABLE,md5:CURMD5,blob:CURBLOB,ver:{...VER}};{const b=document.getElementById('loadX');b.disabled=false;b.onclick=loadStop}if(typeof howClose==='function')howClose();LOAD.id=null;const e=document.getElementById('load');document.getElementById('loadN').textContent=String(name).replace(/\.(zip|vp[xt]|vpgen)$/i,'');loadText('One moment …');e.hidden=false;
   try{tableSoundsStop();if(SND.out)SND.out.gain.value=0}catch(_){}}
