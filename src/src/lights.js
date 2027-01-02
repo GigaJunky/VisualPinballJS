@@ -9,6 +9,7 @@ void main(){float f=vK>0.5?1.:pow(max(0.,1.-length(vUV)),2.)*0.6;o=vec4(vC*f,1.)
 const BAKED={t:null,on:false,own:false};
 function lampBaked(){if(BAKED.t===TABLE.J)return BAKED;const G=new Set((TABLE.J&&TABLE.J.meshes||[]).filter(m=>m.glow&&m.glow.lmap).map(m=>m.glow.lmap));Object.assign(BAKED,{t:TABLE.J,on:G.size>0,own:false});if(!BAKED.on)return BAKED;
   for(const l of SCR.lights){const n=String(l.name).toLowerCase(),o=SCR.objs&&SCR.objs.get(n);l.$bk=G.has(n)?1:0;l.$bo=o||null;if(!l.$bk&&o&&o.visible!==false&&o.visible!==0)BAKED.own=true}return BAKED}
+const OWNS=5;  // how strong a room light of the editor's user is
 let LIGHTMESH=null;const lightI=new Float32Array(192),lightRGB=new Float32Array(576);  // up to 192 table lamps (Zelda has more than 64: its general lights were never lit)
 // Visual Pinball places a model: scale, extra move, turn Z Y X, object turn Z Y X, then its position (all in its own units)
 function vpPlace(rt,pos,sz){const r=i=>(rt[i]||0)*Math.PI/180;let m=M4.sc(sz[0],sz[1],sz[2]);m=M4.mul(M4.tr(rt[3]||0,rt[4]||0,rt[5]||0),m);
@@ -23,8 +24,8 @@ function moveMatrix(d){let o=SCR.on&&SCR.objs?SCR.objs.get(d.obj):null;
   d.mmat=M4.mul(d.C,M4.mul(vpPlace(rt,pos,sz),M4.mul(d.base,d.Ci)));return d.mmat}
 function buildLightMesh(){
   const g=new Geo();
-  SCR.lights.forEach((Lt,i)=>{if(i>=192||Lt.big)return;const c=Lt.color.map(v=>Math.pow(v,2.2)),gr=Math.min(Lt.r,0.12);
-    const q=[[-1,-1],[1,-1],[1,1],[-1,1]];g.quad(...q.map(([u,v])=>[Lt.x+u*gr,Lt.y+v*gr,0]),c,[0,0],q,i);
+  SCR.lights.forEach((Lt,i)=>{if(i>=192||Lt.big)return;const c=Lt.color.map(v=>Math.pow(v,2.2));let gr=Math.min(Lt.r,0.12);
+    if(Lt.own&&Lt.bulb)gr=Lt.r;const q=[[-1,-1],[1,-1],[1,1],[-1,1]];g.quad(...q.map(([u,v])=>[Lt.x+u*gr,Lt.y+v*gr,0]),c,[0,0],q,i);
     if(Lt.pts&&Lt.tris&&Lt.tris.length){const s0=g.mark;for(const p of Lt.pts)g.V([p[0],p[1],0],[0,0,1],c,[0,0],[1,0],i);for(let k=0;k<Lt.tris.length;k+=3)g.T(s0+Lt.tris[k],s0+Lt.tris[k+1],s0+Lt.tris[k+2])}});
   gpuFree(LIGHTMESH);LIGHTMESH=g.ix.length?g.upload():null;
 }
@@ -49,12 +50,12 @@ function lsTick(dt){for(const o of SCR.lseq||[]){const r=o.$run;if(!r)continue;r
   else{for(const L of its)L.seq=on?0:1;if(r.t>=dur+(r.pause||0)/1000){r.n++;r.t=0;if(r.n>=r.rep)lsNext(o)}}}}
 function renderVpxLights(){
   gl.bindFramebuffer(gl.FRAMEBUFFER,lampFB);gl.viewport(0,0,LAMP_W,LAMP_H);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);
-  if(!LIGHTMESH)return;const now=performance.now(),bk=TABLE.vpx?lampBaked():{};
+  OWN.n=0;if(!LIGHTMESH)return;const now=performance.now(),bk=TABLE.vpx?lampBaked():{};
   SCR.lights.forEach((Lt,i)=>{let on=Lt.state===1?1:0;if(Lt.seq!==undefined){on=Lt.seq}else
     if(Lt.state===2){const pat=Lt.blink||'10',k=Math.floor((now-Lt.t0)/Math.max(10,Lt.blinkInterval))%pat.length;on=pat[k]==='1'?1:0}
     if(Lt.is!==undefined)on*=clamp(Lt.is,0,1.5);  /* many scripts leave their lamps switched on and fade them with this (Indiana Jones) */
     if(TEST.on){const m=Lt.test!==undefined?Lt.test:TEST.all;if(m===1)on=1;else if(m===0)on=0;else if(m===2)on=Math.floor(now/300)%2;if(Lt.tflash&&now<Lt.tflash)on=Math.floor(now/110)%2}  /* test mode */
-    Lt.cur+=(on-Lt.cur)*0.35;if(i<192)lightI[i]=Lt.cur*Lt.int*1.3*(Lt.$cap?0.2:1)*(Lt.bulb&&Lt.r>0.05?(Lt.color&&Math.max(...Lt.color)-Math.min(...Lt.color)>0.5?0.7:0.15):1);if(bk.on&&i<192&&(Lt.$bk?bk.own:!Lt.$bo||Lt.$bo.visible===false||Lt.$bo.visible===0))lightI[i]=0});  /* a coloured flasher washes its colour over the table; white general lights only tint */  /* big soft general-illumination bulbs only tint the playfield */
+    Lt.cur+=(on-Lt.cur)*0.35;if(i<192)lightI[i]=Lt.cur*Lt.int*1.3*(Lt.$cap?0.2:1)*(Lt.bulb&&Lt.r>0.05?(Lt.color&&Math.max(...Lt.color)-Math.min(...Lt.color)>0.5?0.7:0.15):1);if(Lt.own&&i<192){const m=TABLE.$pfm===undefined?TABLE.$pfm=(TABLE.J.objects||[]).some(o=>/^playfield_mesh$/i.test(o.name)):TABLE.$pfm;if((Lt.bulb||Lt.own&&!Lt.own1)&&OWN.n<16){const n=OWN.n++,s=Lt.cur*Lt.own*OWNS;OWN.p.set([Lt.x,Lt.y,Math.max(0.01,Lt.r),0],n*4);OWN.c.set(Lt.color.map(v=>Math.pow(Math.max(0,v),2.2)*s),n*3);if(Lt.bulb)lightI[i]=0}else lightI[i]=(Lt.bulb?Lt.cur*Lt.own:lightI[i])*(m?3:1)}/* a light the player put in with the editor: as bright as it is set. A playfield that is a model takes less light */else if(bk.on&&i<192&&(Lt.$bk?bk.own:!Lt.$bo||Lt.$bo.visible===false||Lt.$bo.visible===0))lightI[i]=0});  /* a coloured flasher washes its colour over the table; white general lights only tint */  /* big soft general-illumination bulbs only tint the playfield */
   gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.useProgram(LGP.p);/* each lamp's color as it is now: a script may change it at any time (Alien fades all its lamps through the rainbow) */SCR.lights.forEach((Lt,i)=>{if(i>=192)return;const own=Lt.nc>30&&!Lt.bulb;/* an insert whose color the script keeps fading (Alien; not one that is given a color now and then) shines paler and softer in Visual Pinball: its art stays white, with a hint of the color */for(let q=0;q<3;q++){const v=Math.pow(Math.max(0,Lt.color[q]),2.2);lightRGB[i*3+q]=lightI[i]*(own?(0.45+v*0.55)*0.27:v)}});gl.uniform3fv(LGP.u.uLI,lightRGB);gl.uniform2f(LGP.u.uPF,W,L);
   gl.bindVertexArray(LIGHTMESH.vao);gl.drawElements(gl.TRIANGLES,LIGHTMESH.count,gl.UNSIGNED_INT,0);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);
 }

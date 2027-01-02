@@ -4,7 +4,7 @@ const SITE='https://gigajunky.github.io/ai';  /* the page where the latest versi
 const EDITP=/[?&]edit\b/.test(location.search)&&parent!==window;
 // LOOKP: it is the editor's 3D window (look3d.js): to look at, not to play
 const LOOKP=EDITP&&/[?&]look\b/.test(location.search);
-const VERSION='1.11.0';
+const VERSION='1.16.0';
 // may a Tables folder, a Scripts folder or a Scripts.zip lie beside the game? Not when it is opened as a file, nor on its own web site
 const BESIDE=location.protocol!=='file:'&&!/\.github\.io$/i.test(location.hostname);
 const $=id=>document.getElementById(id);

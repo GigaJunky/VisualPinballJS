@@ -23,7 +23,9 @@ in vec3 vP;in vec3 vN;in vec3 vC;in vec2 vUV;in vec3 vM;in float vLI;
 uniform int uMode;uniform sampler2D uTex;uniform sampler2D uLampTex;uniform bool uTexOn;
 uniform vec3 uEye;uniform vec4 uBall;uniform bool uBallOn;uniform bool uFlat;uniform vec4 uBalls[3];uniform int uNB;
 uniform vec3 uLP[12];uniform vec3 uLC[12];
-uniform vec2 uPF;uniform vec3 uTint;uniform float uAlpha;uniform float uAR;uniform vec2 uUVS;uniform int uQ;uniform float uGI;uniform float uLO;uniform float uLS;uniform vec3 uEm;uniform vec4 uEmP;uniform float uPA;uniform float uUnl;uniform float uDL;uniform float uEA;uniform vec3 uDG;uniform int uHol;uniform mat3 uBR;uniform float uHT;
+uniform vec2 uPF;uniform vec3 uTint;uniform float uAlpha;uniform float uAR;uniform vec2 uUVS;uniform int uQ;uniform float uGI;uniform float uLO;uniform float uLS;uniform vec3 uEm;uniform vec4 uEmP;uniform float uPA;uniform float uUnl;uniform float uDL;uniform float uEA;uniform vec3 uDG;uniform int uHol;uniform mat3 uBR;uniform float uHT;uniform int uOwN;uniform vec4 uOw[16];uniform vec3 uOwC[16];
+// room lights put in with the editor: real lights over the table, each fading out towards its edge
+vec3 ownLit(vec3 p,vec3 n){vec3 s=vec3(0.);for(int i=0;i<16;i++){if(i>=uOwN)break;vec2 d=(p.xy-uOw[i].xy)/uOw[i].z;float f=max(0.,1.-dot(d,d));s+=uOwC[i]*f*f;}return s*(0.35+0.65*max(n.z,0.));}
 out vec4 o;
 vec3 lin(vec3 c){return pow(c,vec3(2.2));}
 vec3 env(vec3 R){
@@ -89,6 +91,7 @@ void main(){
     // lamps light the parts just above them (posts, plastics, rubbers), fading with height
     if(uLO>0.){vec2 lu=vP.xy/uPF;if(lu.x>0.&&lu.x<1.&&lu.y>0.&&lu.y<1.)col+=base*texture(uLampTex,lu).rgb*uLO*exp(-max(vP.z,0.)*30.)*(0.4+0.6*max(N.z,0.));}
     if(uUnl>0.){col=base*uUnl;if(vP.z<0.004&&N.z>0.5){vec2 lu=vP.xy/uPF;if(lu.x>0.&&lu.x<1.&&lu.y>0.&&lu.y<1.)col+=texture(uLampTex,lu).rgb*(base*9.+0.35)*uLS;}}  // a part whose picture has its light painted in
+    if(uOwN>0)col+=base*ownLit(vP,N);
     if(uPA<-1.){a=ta*(-1.-uPA);col=vec3(0.);}  // a painted shadow, as strong as its author made it; no lamp makes it shine
     else if(uPA<0.)a=clamp(ta*1.15,0.,1.);  // a see-through dome or bulb cover: its picture's own alpha
     else if(uPA<0.999){float F=pow(1.-max(dot(N,V),0.),3.);a=uPA+(1.-uPA)*F*0.6;}  // see-through plastic (a ramp with a clear material)
@@ -98,6 +101,7 @@ void main(){
     col=lightAll(vP,N,V,base,0.55,0.,true);
     // a lit insert brightens the art under it (its own colour, as in Visual Pinball) instead of painting it white
     {vec3 lt=texture(uLampTex,vUV).rgb;col+=uLO>0.?lt*(base*9.+0.35)*uLS:lt*5.*uLS;}
+    if(uOwN>0)col+=base*ownLit(vP,N);
     for(int i=0;i<3;i++){if(i>=uNB)break;vec4 B=uBalls[i];
       float dd=length(vP.xy-B.xy),lift=clamp((B.z-B.w)/0.02,0.,1.);
       col*=1.-0.65*(1.-smoothstep(0.,B.w*1.25,dd))*(1.-lift);
@@ -190,13 +194,14 @@ void main(){vec4 t=texture(uTex,vUV);o=vec4(tone(pow(t.rgb,vec3(uGm))*uTint*1.15
 const P=prog(VS,FS),LP=prog(LVS,LFS);
 // The big program above does every kind of part, and a headset's chip pays for all of it at every point it paints. So each kind (mode) gets a cut-down copy of its own with the rest left out; the picture is the same.
 // The settings (uniforms) belong to a program, so they are kept here (VARI.u) and handed to a copy when it is next used, only those that changed.
+const OWN={n:0,p:new Float32Array(64).fill(1),c:new Float32Array(48)};  // the room lights of the editor's user (lights.js)
 const VARI={on:true,m:new Map(),cur:null,tick:1,u:{},
   raw:{},
   // mode, picture on it, may the picture have holes. Kinds without holes have no "discard", so the chip can skip what is hidden behind them
-  get(mode,tex,holes){if(!VARI.on||mode===5||mode===6)return VARI.full;const hol=mode===2&&!!HOL.mode,k=mode*8+(tex?1:0)+(holes?2:0)+(hol?4:0);let v=VARI.m.get(k);if(v===undefined){v=VARI.make(mode,tex,holes,hol);VARI.m.set(k,v)}return v||VARI.full},
-  make(mode,tex,holes,hol){try{const cut=(s,a,b)=>{if(!s.includes(a))throw new Error('not found: '+a);return s.replace(a,b)};
+  get(mode,tex,holes){if(!VARI.on||mode===5||mode===6)return VARI.full;const hol=mode===2&&!!HOL.mode,own=mode<2&&OWN.n>0,k=mode*8+(tex?1:0)+(holes?2:0)+(hol?4:0)+(own?1000:0);let v=VARI.m.get(k);if(v===undefined){v=VARI.make(mode,tex,holes,hol,own);VARI.m.set(k,v)}return v||VARI.full},
+  make(mode,tex,holes,hol,own){try{const cut=(s,a,b)=>{if(!s.includes(a))throw new Error('not found: '+a);return s.replace(a,b)};
     const V=cut(VS,'uniform int uMode;','const int uMode='+mode+';');let F=cut(cut(FS,'uniform int uMode;','const int uMode='+mode+';'),'uniform bool uTexOn;','const bool uTexOn='+!!tex+';');
-    if(!hol)F=cut(F,'uniform int uHol;','const int uHol=0;');if(mode===0&&!holes)F=cut(F,'if(tx.a<(uPA<0.?0.03:uPA<0.999?0.12:0.4))discard;','');
+    if(!own)F=cut(F,'uniform int uOwN;','const int uOwN=0;');if(!hol)F=cut(F,'uniform int uHol;','const int uHol=0;');if(mode===0&&!holes)F=cut(F,'if(tx.a<(uPA<0.?0.03:uPA<0.999?0.12:0.4))discard;','');
     if(mode===8||mode===12){F=cut(cut(F,'precision highp float;','precision mediump float;'),'in vec2 vUV;','in highp vec2 vUV;');if(mode===8)F=cut(F,'lin(t.rgb)*uTint*1.15','min(lin(t.rgb)*uTint*1.15,vec3(60.))')}  /* large see-through glows: half precision is enough, and a headset does it twice as fast */
     return VARI.wrap(prog(V,F))}catch(e){console.log('small paint program '+mode+': '+e.message);return null}},
   wrap(q){return {p:q.p,at:0,l:Object.keys(q.u).filter(n=>VARI.u[n]).map(n=>({h:VARI.u[n],loc:q.u[n],t:-1}))}},

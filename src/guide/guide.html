@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Make your first pinball table – VisualPinballJS</title>
+<meta name="description" content="From an empty table to a game you can play, in nine short steps, in your browser.">
+<style>
+:root{--bg:#120c24;--card:#1b1335;--line:#4a3d80;--ink:#efeaff;--soft:#b9aee6;--gold:#ffb347;--blue:#8fd0ff}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:800px;margin:0 auto;padding:40px 20px 72px}
+h1{font-size:clamp(30px,6vw,44px);line-height:1.12;margin:0 0 12px;color:var(--gold);text-wrap:balance}
+h2{font-size:24px;line-height:1.25;margin:0 0 8px;color:#fff;text-wrap:balance}
+p{margin:0 0 12px;max-width:65ch}a{color:var(--blue)}b{color:#fff}
+.lead{font-size:19px;color:var(--soft)}
+.go{display:inline-block;margin:10px 0 0;padding:12px 20px;border-radius:10px;background:var(--gold);color:#1a1030;font-weight:700;text-decoration:none}
+.go:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+ol{list-style:none;margin:44px 0 0;padding:0;counter-reset:s}
+ol>li{counter-increment:s;position:relative;padding:0 0 44px 58px}
+ol>li::before{content:counter(s);position:absolute;left:0;top:-3px;width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff,#b8c0cc 45%,#5d6675);color:#161028;font-weight:800;display:grid;place-items:center}
+ol>li:not(:last-child)::after{content:"";position:absolute;left:18px;top:42px;bottom:8px;width:2px;background:var(--line)}
+img{display:block;width:100%;height:auto;margin:16px 0 0;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+img.s{max-width:600px}
+.tip{margin:14px 0 0;padding:12px 16px;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--soft)}
+.k{display:inline-block;padding:0 7px;border:1px solid var(--line);border-radius:6px;background:#2c2354;color:#fff;font-size:.92em;white-space:nowrap}
+section{border-top:1px solid var(--line);padding-top:30px;margin-top:8px}section+section{margin-top:30px}
+dt{font-weight:700;color:#fff;margin-top:14px}dd{margin:2px 0 0;max-width:65ch}
+footer{margin-top:44px;color:var(--soft);font-size:15px}
+@media(max-width:560px){ol>li{padding-left:0;padding-top:50px}ol>li::before{top:0}ol>li:not(:last-child)::after{display:none}main{padding-top:28px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style></head>
+<body><main>
+<!-- Part of VisualPinballJS, AGPL-3.0-or-later. Created by GigaJunky with Claude (Anthropic) -->
+<h1>Make your first pinball table</h1>
+<p class="lead">You start with an empty table, add a few parts, give them a rule and play it, all in your browser. There is nothing to install and no code to write. A computer is easiest, and a tablet works too.</p>
+<a class="go" href="VisualPinballJS-Editor.html" target="_blank">Open the editor</a>
+<ol>
+<li><h2>Start with an empty table</h2><p>Choose <b>Empty table</b>. It isn’t quite empty: the flippers, plunger, slingshots and outer walls are there already, so the ball can be played from the first minute.</p><img src="img/open.webp" alt="The window Open a table, with Empty table, Random table, JS Storm Lab and Open a file"></li>
+<li><h2>Give it a name and colors</h2><p>With no part chosen, <b>Settings</b> on the right is about the whole table. Type a <b>Name</b>, and it appears on the playfield. The <b>Playfield</b> colors are just below.</p><img src="img/name.webp" alt="The table with its new name Star Party, beside its settings"></li>
+<li><h2>Add three bumpers</h2><p>Click <b>Bumper</b> under “Add a part”, then click the table where you want it. Do that three times, near the top. To move a part, drag it.</p><p class="tip">Hold <span class="k">Shift</span> while you click the table, and you can go on placing the same part. If something goes wrong, press <span class="k">Ctrl</span> <span class="k">Z</span> or the ↶ button.</p><img class="s" src="img/bumpers.webp" alt="The list of parts, and three bumpers in a triangle on the table"></li>
+<li><h2>Add three targets, each with a light</h2><p>Place three <b>Targets</b> in a row where a flipper can hit them. Then place a <b>Light</b> in front of each one.</p><p>Click the first target. Its settings say what happens when the ball hits it: the points, the sound and the light. Under <b>Light</b>, choose <b>Light1</b>. Give the second target Light2 and the third Light3.</p><img src="img/target.webp" alt="Three targets with lights in front, and the settings of the first: 500 points, sound Target, light Light1"></li>
+<li><h2>Make a rule</h2><p>Now give the player something to aim for. Press <b>Rules</b> at the top, then <b>New rule</b>, and type a name such as “Star bonus”.</p><p>Press <b>Choose them on the table</b>, click your three targets and press <b>Done</b>. The top line says what you made: “Hit all of Target1, Target2, Target3: 25,000 points”. You can change the points, choose a sound, or give an extra ball.</p><img src="img/rule.webp" alt="The rule Star bonus: hit all three targets in any order for 25,000 points, with the Jackpot sound"></li>
+<li><h2>Look at it in 3D</h2><p>Press <b>3D</b>. The table stands beside your drawing and follows every change. Drag it to turn it, and use the wheel or pinch to come closer.</p><img src="img/three.webp" alt="The flat drawing and the same table in 3D, side by side"></li>
+<li><h2>Play it</h2><p>Press <b>▶ Play</b>. Click the table once, then use these keys. On a touch screen, use the buttons on the screen.</p><p><span class="k">1</span> starts a game, hold <span class="k">Enter</span> and let go for the plunger, and the left and right <span class="k">Shift</span> keys are the flippers.</p><p>Is a target too hard to reach? Press <b>◀ Back to editing</b>, drag it somewhere better and play again. That is how good tables are made.</p><img src="img/play.webp" alt="The finished table Star Party being played"></li>
+<li><h2>Save it</h2><p><b>Save</b> makes a file such as <b>Star Party.vpjs.zip</b>. Open it in the editor to go on working, or in the game to play. Keep this one: it is the only file that holds your rules in a form you can change.</p><p><b>Save as .vpx</b> makes a table for Visual Pinball itself, version 10.7.2 or newer, with a dot matrix score display.</p></li>
+<li><h2>Make it yours</h2><p>A few things to try next, from easy to harder:</p><dl>
+<dt>Music and sounds</dt><dd>Press <b>Sounds</b> to bring in your own, and to choose music that plays during a game.</dd>
+<dt>Your own playfield picture</dt><dd>Press <b>Pictures</b>, choose the playfield, then <b>Use my own picture</b>.</dd>
+<dt>A spinner or a kick-out hole</dt><dd>Both work as soon as you place them. Put the spinner where the ball passes fast.</dd>
+<dt>A ramp</dt><dd>It needs a way up with room in front, and a way back down, usually a <b>Wire ramp</b> from its top to a flipper. Look at how a ready-made table does it first.</dd></dl></li>
+</ol>
+<section><h2>Learn from a finished table</h2><p>Press <b>New / Open…</b> and choose <b>Random table</b> or <b>JS Storm Lab</b>. Click any part to see how it is set, move things around and press Play. You can’t break anything: every time you open one, it is made new.</p></section>
+<section><h2>If something isn’t right</h2><dl>
+<dt>The ball gets stuck</dt><dd>Look for a gap just narrower than the ball, which is 50 units wide, or a flat top where it can rest. Move the parts a little apart, or tilt the wall.</dd>
+<dt>I can’t find a part</dt><dd>Press <b>All parts</b> on the right and search for its name.</dd>
+<dt>There is too much on the screen</dt><dd>Press <b>Just what the ball touches</b> above the table to hide lights and decoration.</dd>
+<dt>I closed the page without saving</dt><dd>Open the editor again in the same browser and choose <b>Go on with</b> your table’s name.</dd></dl></section>
+<footer><p>The game: <a href="VisualPinballJS.html">VisualPinballJS</a>. Questions and problems: <a href="https://github.com/GigaJunky/VisualPinballJS/issues">GitHub</a>.</p></footer>
+</main></body></html>

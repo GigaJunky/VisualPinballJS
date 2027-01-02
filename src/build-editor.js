@@ -9,3 +9,7 @@ if (/<\/script/i.test(js)) { console.error('Not built: "</script" in the code');
 const page = read('editor/editor.html').replace('/*STYLE*/', () => read('editor/editor.css')).replace('/*MAIN*/', () => js);
 fs.writeFileSync(path.join(OUT, 'VisualPinballJS-Editor.html'), page, 'utf8');
 console.log('VisualPinballJS-Editor.html: ' + page.length + ' characters');
+// the guide for beginners, with its pictures inside
+const guide = read('guide/guide.html').replace(/src="(img\/[\w-]+\.webp)"/g, (_, f) => 'src="data:image/webp;base64,' + fs.readFileSync(path.join(H, 'guide', f)).toString('base64') + '"');
+fs.writeFileSync(path.join(OUT, 'VisualPinballJS-Guide.html'), guide, 'utf8');
+console.log('VisualPinballJS-Guide.html: ' + guide.length + ' characters');

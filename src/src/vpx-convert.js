@@ -501,7 +501,9 @@ async function convert(T,file,opts,progress,extra){
     case 'Light':{
       if(!it.VCEN)break;const x=X(it.VCEN[0]),y=Y(it.VCEN[1]),Lr={name:it.NAME,x:r5(x),y:r5(y),r:r5(Math.min(0.2,(it.RADI||50)*k)),color:(()=>{const c=it.COLR,c2=it.COL2,lum=v=>v?v[0]+v[1]+v[2]:0;return lum(c)>0.3?c:(lum(c2)>lum(c)?c2:(c||[1,1,0.6]))})(),state:it.STAT||0,obj:curObj};  /* a black or very dark colour: use the light's full colour */
       // brightness from the light's intensity; a big soft light spreads it thin
-      {const I=it.BWTH===undefined?1:it.BWTH,rad=it.RADI||50;Lr.int=r5(clamp(I/10,0.12,1.2)*clamp(Math.sqrt(120/rad),0.25,1));if(it.BULT){Lr.bulb=true;if((it.BHHI||0)>130)Lr.z=r5(Z(it.BHHI))  /* only a bulb hung well above the table (a flasher, a tower top) counts as up high */}}
+      {const I=it.BWTH===undefined?1:it.BWTH,rad=it.RADI||50;Lr.int=r5(clamp(I/10,0.12,1.2)*clamp(Math.sqrt(120/rad),0.25,1));if(Array.isArray(it.$own)){const [I0,R0]=it.$own,q0=clamp(I0/10,0.12,1.2)*clamp(Math.sqrt(120/R0),0.25,1),q=I/Math.max(I0,0.1);
+          if(it.BULT){Lr.own=r5(clamp(Math.max(q0*0.65*(Math.min(0.2,R0*k)>0.05?0.15:1)*q,Math.min(I*0.02,I0*0.02*q)),0,4));Lr.r=r5(Math.min(0.5,rad*k))}else{Lr.int=r5(clamp(q0*q,0,6));if(q>1)Lr.own=r5(clamp((q-1)*0.3,0,2))}}
+        else if(it.$own){Lr.own=r5(clamp(I*0.02,0,2));if(!it.BULT)Lr.own1=1;else Lr.r=r5(Math.min(0.5,rad*k))}if(it.BULT){Lr.bulb=true;if((it.BHHI||0)>130)Lr.z=r5(Z(it.BHHI))  /* only a bulb hung well above the table (a flasher, a tower top) counts as up high */}}
       /* an old table's score panel has lights of its own: they are not on the playfield (Hockey Pinball: blocks of yellow beside the penalty meter) */
       if((T.version||0)<800&&it.BGLS){Lr.x=Lr.y=-9;Lr.r=0.001;Lr.bg=1;lights.push(Lr);break}
       /* Visual Pinball 8 and 9: off is nearly black, with a border of its own colour and width */

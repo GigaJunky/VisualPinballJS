@@ -102,6 +102,8 @@ async function openKept(key,name){NEED.key=key;let pack=null;try{pack=await cach
   /* converted before 0.9.284 with an unseen ramp in its plunger lane that ends 45 to 60 units up: what it leads onto may be a floor */
   {const j=pack.json,ph=j&&j.physics;if(j&&!j.lanV&&!j.gen&&ph&&ph.plunger&&(ph.ramps||[]).some(r=>{const o=(j.objects||[])[r.obj],q=r.pts[r.pts.length-1];return o&&o.vis===false&&o.h&&o.h[1]>45&&o.h[1]<=60&&o.h[1]-o.h[0]>=20&&Math.abs(q[0]-ph.plunger.x)<0.025}))return false}
   {const j=pack.json;if(j&&!j.lgtV&&!j.gen&&j.from&&j.from.vpxVersion>=1000)return false}
+  /* before 1.14.0: a mod whose own lights hardly shone */
+  {const j=pack.json;if(j&&j.ownL!==4&&!j.gen&&(j.mod||/ mod\.vpx$/i.test(name||'')))return false}
   /* before 1.8.5: a table with bumpers: again, once, for their shape */
   {const j=pack.json;if(j&&!j.jetV&&!j.gen&&j.from&&j.from.vpxVersion>=800&&(j.objects||[]).some(o=>o.type==='Bumper'))return false}
   {const j=pack.json;if(j&&!j.bumV&&!j.gen&&j.from&&j.from.vpxVersion<800&&(j.objects||[]).some(o=>o.type==='Bumper'))return false}
@@ -125,13 +127,13 @@ async function packIn(pack,name){await shrOpen();loadChk();await loadPack(blobPa
   else if(u.length)toast('Helper scripts used: '+u.join(', '),5000)}
 async function openVpx(blob,name,extra){let roms=extra.roms||[];if(extra.roms){extra={...extra};delete extra.roms}CURBLOB=blob;CURMD5=null;PROB.clear();lastErr='';
   const b2t=extra.b2s||null;if('b2s' in extra){extra={...extra};delete extra.b2s}  /* the numbers and lights of its backglass file */
-  LOAD.id={nm:name,isize:blob.size,time:extra.srcTime||0};const mod=MODS;if(mod)extra={...extra,mod:mod.data.slice(),modName:mod.name};const key=await packKey(mod?name.replace(/(\.\w+)$/,' + '+mod.name.replace(/\|/g,' ')+' '+mod.k+'$1'):name,blob.size,extra.srcTime);if(await openKept(key,name)){if(!CURMD5&&!mod)fingerprint(blob,key);return}
+  LOAD.id={nm:name,isize:blob.size,time:extra.srcTime||0};const mod=MODS;if(mod)extra={...extra,mod:mod.data.slice(),modName:mod.name};if(mod)LOAD.id.nm=name.replace(/(\.\w+)$/,' + '+mod.name.replace(/\|/g,' ')+' '+mod.k+'$1');const key=await packKey(LOAD.id.nm,blob.size,extra.srcTime);if(await openKept(key,name)){if(!CURMD5&&!mod)fingerprint(blob,key);return}
   {let pack=null;if(POCKET)tsndDrop(false);  /* the sounds of the table before (2001: 324 MB unpacked) make room for the converter; what it still plays is unpacked again */
     const t0=performance.now();const mk=/\.vpgen$/i.test(name)||EDITP;toast(mk?'Building a new table …':'Converting '+name+' – the first time takes a moment …');
     const buf=await blob.arrayBuffer();loadChk();
     const r=await workerConvert(buf,name,extra,(p,s)=>toast((mk?'Building a new table':'Converting '+name)+': '+(s||'')+' '+Math.round(p*100)+'%'));
     r.json.b2s=0;if(b2t&&extra.preview)try{const bm=await createImageBitmap(extra.preview.blob);r.json.b2s=1;const bw=bm.width;bm.close();r.files.push({name:'backglass.xml',data:new TextEncoder().encode(await b2sShrink(b2t,bw)+'<!--width '+bw+'-->'),z:true})}catch(e){console.log('live backglass: '+e.message)}
-    r.json.pfLook=1;r.json.exrV=1;r.json.metV=1;r.json.romV=1;r.json.rlV=1;r.json.insV=1;if(r.json.from)r.json.from.app=VERSION;r.json.cstV=12;r.json.grvV=2;r.json.subV=1;r.json.decV=1;r.json.bumV=1;r.json.jetV=1;r.json.lgtV=1;r.json.lanV=1;r.json.hdrV=2;r.json.m3V=1;r.json.numV=1;r.json.pitV=1;r.json.lidV=1;r.json.shpV=12;r.json.lookV=VERSION;pack={json:r.json,files:r.files,made:Date.now(),rom:r.rom,used:r.used,missing:r.missing};
+    r.json.pfLook=1;r.json.exrV=1;r.json.metV=1;r.json.romV=1;r.json.rlV=1;r.json.insV=1;if(r.json.from)r.json.from.app=VERSION;r.json.cstV=12;r.json.grvV=2;r.json.subV=1;r.json.decV=1;r.json.bumV=1;r.json.jetV=1;r.json.ownL=4;r.json.lgtV=1;r.json.lanV=1;r.json.hdrV=2;r.json.m3V=1;r.json.numV=1;r.json.pitV=1;r.json.lidV=1;r.json.shpV=12;r.json.lookV=VERSION;pack={json:r.json,files:r.files,made:Date.now(),rom:r.rom,used:r.used,missing:r.missing};
     if(r.rom&&!roms.length)roms=await romHere(r.rom);
     if(r.rom&&!romOK(r.rom,roms))pack.files.push({name:'look.txt',data:new TextEncoder().encode(romWhy(r.rom,roms))});else for(const f of roms)pack.files.push(f);r.files=null;toBlobPack(pack);
     console.log('converted '+name+' in '+((performance.now()-t0)/1000).toFixed(1)+' s',r.json.notes);
